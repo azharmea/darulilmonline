@@ -45,12 +45,12 @@ const markDone = (c, id) => { (P.done[c] = P.done[c] || {})[id] = Date.now(); sa
 const COURSES = [
   { id: "ar", t: "আরবি", g: "ب", ar: 1, d: "হরফ চেনা থেকে শুরু করে শব্দে শব্দে কুরআন পড়া — নূরানী ধাঁচে, কুরআনের আসল তিলাওয়াত শুনে শুনে।", live: 1 },
   { id: "bn", t: "বাংলা", g: "অ", d: "স্বরবর্ণ, ব্যঞ্জনবর্ণ, কার-ফলা থেকে শব্দ আর বাক্য পড়া — প্রতিটি বর্ণের সাথে চেনা জিনিসের ছবি।", live: 1 },
-  { id: "en", t: "ইংরেজি", g: "Aa", d: "ABC আর ফোনিক্স থেকে শব্দ, বাক্য, পড়া, লেখা ও কথা বলা — ধাপে ধাপে।" },
+  { id: "en", t: "ইংরেজি", g: "Aa", d: "ABC আর ফোনিক্স থেকে শব্দ ও বাক্য — প্রতিটি শব্দে ছবি আর বাংলা অর্থ।", live: 1 },
 ];
 const DATA = {};
 async function load(id) {
   if (DATA[id]) return DATA[id];
-  const r = await fetch(`/pathshala/data/${id}.json?v=3`);
+  const r = await fetch(`/pathshala/data/${id}.json?v=4`);
   if (!r.ok) throw new Error("load");
   const d = await r.json();
   d.all = []; d.levels.forEach(l => (l.lessons || []).forEach(x => { x.lv = l.id; d.all.push(x); }));
@@ -157,7 +157,7 @@ async function home() {
   const total = Object.values(PR).reduce((a, x) => a + x.n, 0);
   const cards = COURSES.map(c => { const pa = PR[c.id]; return c.live ? `
     <a class="cc" href="#/c/${c.id}">
-      <span class="gl${c.ar ? " arg" : ""}">${c.g}</span>
+      <span class="gl${c.ar ? " arg" : c.id === "en" ? " eng" : ""}">${c.g}</span>
       <h3>${c.t}</h3><p>${c.d}</p>
       ${pa.k ? `<div class="pbar"><i style="width:${pa.p}%"></i></div>` : ""}
       <div class="meta"><span class="tag live">${pa.k ? `${bn(pa.k)}/${bn(pa.n)} পাঠ সম্পন্ন` : `${bn(pa.n)}টি পাঠ — চালু`}</span><span class="go">${pa.k ? "চালিয়ে যান" : "শুরু করুন"} ${I.arrow.replace("<svg", '<svg width="18" height="18"')}</span></div>
@@ -216,7 +216,8 @@ async function course(id) {
   const openLv = (d.all.find(x => x.id === lastId) || next).lv;
   const tile = x => {
     const dn = isDone(id, x.id) ? " done" : "";
-    const sc = d.script === "bn" ? "bnx" : "ar";
+    const sc = SC(d);
+    if (x.type === "eletter") return `<a class="lt${dn}" href="#/l/${id}/${x.id}"><span class="g ${sc}">${x.ch}${x.lo}</span><span class="n">${esc(x.nm)}</span></a>`;
     if (x.type === "letter" || x.type === "bletter") return `<a class="lt${dn}" href="#/l/${id}/${x.id}"><span class="g ${sc}">${x.ch}</span><span class="n">${esc(x.nm)}</span></a>`;
     return `<a class="lt wl${dn}" href="#/l/${id}/${x.id}"><span class="g ${sc}">${glyphOf(d, x, 3)}</span><span class="n">${esc(x.t)}</span></a>`;
   };
@@ -225,7 +226,7 @@ async function course(id) {
   <div class="chead"><h1>${d.t}${d.tAr ? ` <span class="ar" style="color:var(--gold-deep);font-size:.8em">${d.tAr}</span>` : ""}</h1><span class="pct">${bn(pr.k)}/${bn(pr.n)} পাঠ · ${bn(pr.p)}%</span></div>
   <div class="pbar" style="margin-top:0"><i style="width:${pr.p}%"></i></div>
   <a class="cont" href="#/l/${id}/${next.id}">
-    <span class="ch${d.script === "bn" ? " bnx" : ""}">${glyphOf(d, next, 1)}</span>
+    <span class="ch ${d.script === "ar" ? "" : SC(d)}">${glyphOf(d, next, 1)}</span>
     <span><small>${pr.k ? "পরের পাঠ" : "প্রথম পাঠ দিয়ে শুরু করুন"}</small><b>${esc(next.t)}</b></span>
     <span class="arw">${I.arrow.replace("<svg", '<svg width="22" height="22"')}</span>
   </a>
@@ -235,22 +236,24 @@ async function course(id) {
     return `<section class="${cls}">
       <button class="lvh" aria-expanded="${l.id === openLv}"><span class="lvn">${l.n}</span><span><b>লেভেল ${l.n} · ${esc(l.t)}</b><span>${l.soon ? "শীঘ্রই আসছে ইনশাআল্লাহ" : esc(l.for || "")}</span></span>
       <span class="cnt">${ls.length ? `${bn(k)}/${bn(ls.length)}` : ""}</span>${I.chev}</button>
-      <div class="lvb"><p>${esc(l.d)}</p>${ls.length ? `<div class="lgrid${["letter", "bletter"].includes(ls[0].type) ? "" : " wide"}">${ls.map(tile).join("")}</div>` : ""}</div>
+      <div class="lvb"><p>${esc(l.d)}</p>${ls.length ? `<div class="lgrid${["letter", "bletter", "eletter"].includes(ls[0].type) ? "" : " wide"}">${ls.map(tile).join("")}</div>` : ""}</div>
     </section>`;
   }).join("")}`;
   $$(".lvh").forEach(b => b.addEventListener("click", () => { const s = b.parentElement; s.classList.toggle("open"); b.setAttribute("aria-expanded", s.classList.contains("open")); }));
 }
+const SC = d => d.script === "bn" ? "bnx" : d.script === "en" ? "enx" : "ar";
 function gardenLetters(d, x) { return x.letters || d.levels[1].lessons.slice(x.from, x.to); }
 function glyphOf(d, x, n) {
   switch (x.type) {
     case "letter": case "bletter": return x.ch;
+    case "eletter": return x.ch + x.lo;
     case "garden": return gardenLetters(d, x).slice(0, n).map(l => l.ch).join(" ");
     case "harakah": return n === 1 ? harakahGlyph(x.k).split(" ")[0] : harakahGlyph(x.k);
     case "surah": return n === 1 ? "▶" : x.ay[0][0];
     case "kar": return n === 1 ? "ক" + x.k : ["ক", "ম", "ল"].map(c => c + x.k).join(" ");
     case "fola": return x.items[0].r;
     case "words": return n === 1 ? x.items[0].w : x.items.slice(0, 2).map(i => i.w).join(" ");
-    case "sent": return n === 1 ? "বাক্য" : x.items[0].split(" ")[0];
+    case "sent": return n === 1 ? "বাক্য" : (x.items[0].s || x.items[0]).split(" ")[0];
   }
   return "▶";
 }
@@ -264,11 +267,12 @@ async function lesson(cid, lid) {
   const L = d.all.find(x => x.id === lid);
   if (!L) { location.hash = `#/c/${cid}`; return; }
   P.last[cid] = lid; save();
+  CUR = d.script === "en" ? "en" : "bn";
   document.title = `${L.t} — পাঠশালা`;
   const i = d.all.indexOf(L), prev = d.all[i - 1], next = d.all[i + 1];
   const lv = d.levels.find(l => l.id === L.lv);
   const steps = L.type === "surah" ? [["learn", "শুনে পড়ি"], ["quiz", "খেলি"]]
-    : (L.type === "letter" || L.type === "bletter") ? [["learn", "শিখি"], ["write", "লিখি"], ["quiz", "খেলি"]]
+    : ["letter", "bletter", "eletter"].includes(L.type) ? [["learn", "শিখি"], ["write", "লিখি"], ["quiz", "খেলি"]]
     : [["learn", "শিখি"], ["quiz", "খেলি"]];
   app.innerHTML = `
   <div class="crumb"><a href="#/">পাঠশালা</a> › <a href="#/c/${cid}">${d.t}</a> › <span>লেভেল ${lv.n}</span></div>
@@ -289,6 +293,7 @@ async function lesson(cid, lid) {
                 harakah: { learn: harakahLearn, quiz: harakahQuiz },
                 surah: { learn: surahLearn, quiz: surahQuiz },
                 bletter: { learn: bLetterLearn, write: bLetterWrite, quiz: bLetterQuiz },
+                eletter: { learn: eLetterLearn, write: eLetterWrite, quiz: eLetterQuiz },
                 kar: { learn: karLearn, quiz: karQuiz }, fola: { learn: folaLearn, quiz: folaQuiz },
                 words: { learn: wordsLearn, quiz: wordsQuiz }, sent: { learn: sentLearn, quiz: sentQuiz } }[L.type][s];
     f(pn, ctx);
@@ -379,7 +384,8 @@ function tracer(box, cv, getGlyph, onCheck, bnFont) {
     const g = guide.getContext("2d");
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, W);
     g.fillStyle = "#D9DEE0"; g.textAlign = "center"; g.textBaseline = "middle"; g.direction = bnFont ? "ltr" : "rtl";
-    if (bnFont) { g.font = `600 ${W * .5}px "Hind Siliguri", sans-serif`; g.fillText(getGlyph(), W / 2, W * .58); }
+    if (bnFont === "en") { g.font = `${W * .5}px "Andika", sans-serif`; g.fillText(getGlyph(), W / 2, W * .52); }
+    else if (bnFont) { g.font = `600 ${W * .5}px "Hind Siliguri", sans-serif`; g.fillText(getGlyph(), W / 2, W * .58); }
     else { g.font = `${W * .62}px "Amiri Quran", "Amiri", serif`; g.fillText(getGlyph(), W / 2, W * .40); }
   }
   function render() {
@@ -413,7 +419,7 @@ function tracer(box, cv, getGlyph, onCheck, bnFont) {
     if (ok && !checked) { checked = true; onCheck(true); }
   }
   size();
-  if (document.fonts && document.fonts.load) document.fonts.load(bnFont ? `600 80px "Hind Siliguri"` : `80px "Amiri Quran"`, getGlyph()).then(() => { drawGuide(); render(); });
+  if (document.fonts && document.fonts.load) document.fonts.load(bnFont === "en" ? `80px "Andika"` : bnFont ? `600 80px "Hind Siliguri"` : `80px "Amiri Quran"`, getGlyph()).then(() => { drawGuide(); render(); });
   let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (box.isConnected && box.clientWidth !== W) size(); }, 150); });
   return api;
 }
@@ -431,7 +437,7 @@ function quiz(pn, ctx, qs, intro) {
       <div class="qp">${q.p}</div>
       ${q.art ? `<div class="qart">${q.art}</div>` : ""}
       ${q.audio || (q.speak && TTS()) ? `<div class="btns" style="justify-content:center;margin:-6px 0 18px"><button class="btn btn-t" id="qa">${I.ear} ${q.audio ? "আবার শুনুন" : "শুনুন"}</button></div>` : ""}
-      <div class="opts">${q.o.map((o, k) => `<button class="opt${q.ar ? " arx" : ""}${q.bnx ? " bnb" : ""}${q.small ? " sm" : ""}" data-k="${k}" ${q.ar ? 'lang="ar"' : ""}>${o}</button>`).join("")}</div>
+      <div class="opts">${q.o.map((o, k) => `<button class="opt${q.ar ? " arx" : ""}${q.bnx ? " bnb" : ""}${q.enx ? " enb" : ""}${q.small ? " sm" : ""}" data-k="${k}" ${q.ar ? 'lang="ar"' : ""}>${o}</button>`).join("")}</div>
       <div class="fb" id="fb" aria-live="assertive"></div></div>`;
     if (q.audio) { const b = $("#qa"); b.addEventListener("click", () => play(q.audio, b)); setTimeout(() => play(q.audio, b), 250); }
     else if (q.speak && TTS()) { const b = $("#qa"); b.addEventListener("click", () => say(q.speak)); setTimeout(() => say(q.speak), 250); }
@@ -503,10 +509,10 @@ function letterQuiz(pn, ctx) {
 /* ===== হরফের বাগান (লেভেল ০) ===== */
 function gardenLearn(pn, ctx) {
   const { L, d } = ctx;
-  const ls = gardenLetters(d, L), isBn = d.script === "bn";
+  const ls = gardenLetters(d, L), isBn = d.script !== "ar", sc = SC(d);
   pn.innerHTML = `
   <p style="text-align:center;font-weight:600;margin-bottom:16px">যে কোনো হরফে ছুঁয়ে দিন — নাম দেখাবে</p>
-  <div class="garden${isBn ? " ltr" : ""}">${ls.map((x, n) => `<button class="gt" data-n="${n}"><span class="g${isBn ? " bnx" : ""}" lang="${isBn ? "bn" : "ar"}">${x.ch}</span><span class="n"></span></button>`).join("")}</div>
+  <div class="garden${isBn ? " ltr" : ""}">${ls.map((x, n) => `<button class="gt" data-n="${n}"><span class="g${isBn ? " " + sc : ""}" lang="${isBn ? d.script : "ar"}">${x.ch}</span><span class="n"></span></button>`).join("")}</div>
   <div class="btns" style="justify-content:center"><button class="btn btn-g" id="wsb">${I.print} ওয়ার্কশিট</button></div>
   ${tipBox(isBn ? "শিশুকে কোলে নিয়ে বসুন। একটা বর্ণ ছুঁয়ে নামটা বলুন, শিশুকে বলতে দিন। ৫ মিনিটের বেশি নয় — খেলা যেন আনন্দের থাকে।" : "শিশুকে কোলে নিয়ে বসুন। একটা হরফ ছুঁয়ে নামটা সুর করে বলুন, শিশুকে বলতে দিন। ৫ মিনিটের বেশি নয় — খেলা যেন আনন্দের থাকে।", "প্রতিটি হরফ ছুঁয়ে নামটা জোরে বলুন। চেহারাগুলো মনে রাখার চেষ্টা করুন — পরের লেভেলে প্রতিটি আলাদা করে শিখবেন।")}
   ${nextBtn("এবার খেলি", "quiz")}`;
@@ -516,15 +522,15 @@ function gardenLearn(pn, ctx) {
     b.querySelector(".n").textContent = x.nm;
     if (isBn) say(x.nm); else { const au = letterUrl(d, x.f); if (au) play(au, b); }
   }));
-  $("#wsb").addEventListener("click", () => printSheet(L.t, ls.map(x => x.ch), null, isBn ? "bn" : "ar"));
+  $("#wsb").addEventListener("click", () => printSheet(L.t, ls.map(x => x.ch), null, d.script));
   wireNext(pn, ctx);
 }
 function gardenQuiz(pn, ctx) {
   const { L, d } = ctx;
-  const ls = gardenLetters(d, L), isBn = d.script === "bn";
+  const ls = gardenLetters(d, L), isBn = d.script !== "ar";
   const qs = shuffle(ls).map(x => {
     const o = shuffle([x.ch, ...pick(ls.map(l => l.ch), 3, [x.ch])]);
-    return { p: `‘${esc(x.nm)}’ ছুঁয়ে দিন`, ar: isBn ? 0 : 1, bnx: isBn, speak: isBn ? x.nm : null, o, a: o.indexOf(x.ch) };
+    return { p: `‘${esc(x.nm)}’ ছুঁয়ে দিন`, ar: isBn ? 0 : 1, bnx: d.script === "bn", enx: d.script === "en", speak: isBn ? x.nm : null, o, a: o.indexOf(x.ch) };
   });
   quiz(pn, ctx, qs, P.track === "child" ? "অভিভাবক প্রশ্নটা জোরে পড়ে শোনাবেন" : "");
 }
@@ -619,18 +625,18 @@ function surahQuiz(pn, ctx) {
 }
 
 /* ===== বাংলা: ফোনের কণ্ঠ ===== */
-let bnV = null;
-function findVoice() { try { bnV = speechSynthesis.getVoices().find(v => /^bn/i.test(v.lang)) || null; } catch (_) { bnV = null; } return bnV; }
-if ("speechSynthesis" in window) { findVoice(); speechSynthesis.addEventListener && speechSynthesis.addEventListener("voiceschanged", findVoice); }
-const TTS = () => !!(bnV || findVoice());
-function say(t) {
-  if (!TTS()) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.voice = bnV; u.lang = bnV.lang; u.rate = .8; speechSynthesis.speak(u); } catch (_) {}
+let CUR = "bn";
+function voiceFor(l) { try { const vs = speechSynthesis.getVoices(); return (l === "en" ? vs.find(v => /^en[-_](US|GB)/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) : vs.find(v => /^bn/i.test(v.lang))) || null; } catch (_) { return null; } }
+if ("speechSynthesis" in window) try { speechSynthesis.getVoices(); } catch (_) {}
+const TTS = (l = CUR) => !!voiceFor(l);
+function say(t, l = CUR) {
+  const v = voiceFor(l); if (!v) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.rate = l === "en" ? .75 : .8; speechSynthesis.speak(u); } catch (_) {}
 }
 const artOf = (d, k) => (k && d.art && d.art[k]) ? `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${d.art[k]}</svg>` : "";
 const sayBtn = (t, label = "শুনুন") => TTS() ? `<button class="btn btn-t" data-say="${esc(t)}">${I.ear} ${label}</button>` : "";
 function wireSay(root) { $$("[data-say]", root).forEach(b => b.addEventListener("click", e => { e.stopPropagation(); say(b.dataset.say); })); }
-const noVoice = () => TTS() ? "" : `<p class="note">এই ফোনে বাংলা কণ্ঠ নেই, তাই “শুনুন” বাটন দেখা যাচ্ছে না। ফোনের Settings → Text-to-speech-এ বাংলা ভাষা যোগ করলে চালু হবে।</p>`;
+const noVoice = () => TTS() ? "" : `<p class="note">এই ফোনে ${CUR === "en" ? "ইংরেজি" : "বাংলা"} কণ্ঠ নেই, তাই “শুনুন” বাটন দেখা যাচ্ছে না। ফোনের Settings → Text-to-speech-এ ${CUR === "en" ? "ইংরেজি" : "বাংলা"} ভাষা যোগ করলে চালু হবে।</p>`;
 
 /* ===== বাংলা বর্ণ ===== */
 function bLetterLearn(pn, ctx) {
@@ -686,6 +692,65 @@ function bLetterQuiz(pn, ctx) {
   quiz(pn, ctx, qs, P.track === "child" ? "অভিভাবক প্রশ্নটা জোরে পড়ে শোনাবেন" : "");
 }
 
+/* ===== ইংরেজি অক্ষর ===== */
+function eLetterLearn(pn, ctx) {
+  const { L, d } = ctx;
+  pn.innerHTML = `
+  <div class="big">
+    <div class="glyph"><span class="enx" lang="en">${L.ch}${L.lo}</span></div>
+    <div class="info">
+      <h2>${L.ch} <span style="color:var(--gold-deep)">(${esc(L.nm)})</span></h2>
+      <p class="snd">বড় হাতের <b class="enx">${L.ch}</b>, ছোট হাতের <b class="enx">${L.lo}</b> · আওয়াজ: <b>/${esc(L.snd)}/</b></p>
+      <div class="btns">${sayBtn(L.ch, "নাম শুনুন")}<button class="btn btn-g" id="wsb">${I.print} ওয়ার্কশিট</button></div>
+      ${noVoice()}
+    </div>
+  </div>
+  <div class="sect"><h3>ছবিতে চিনি</h3>
+    <button class="picw" data-say="${esc(L.w)}"><span class="pic">${artOf(d, L.art)}</span><span><small>${L.w.toUpperCase().startsWith(L.ch) ? `${L.ch} দিয়ে শুরু` : `শেষে ${L.ch} আছে`} · অর্থ: ${esc(L.m)}</small><b class="enx">${esc(L.w)}</b></span>${TTS() ? `<span class="pl">${I.play}</span>` : ""}</button>
+  </div>
+  ${tipBox(`অক্ষরটা দেখিয়ে নাম বলুন (“${esc(L.nm)}”), তারপর আওয়াজ (“${esc(L.snd)}”), তারপর ছবির শব্দ “${esc(L.w)}”। নাম আর আওয়াজ আলাদা — এটা শিশুকে বুঝিয়ে দিন।`, `প্রতিটি অক্ষরের একটা নাম আর একটা আওয়াজ আছে — “${esc(L.nm)}” নাম, “${esc(L.snd)}” আওয়াজ। পড়ার সময় আওয়াজটাই কাজে লাগে।`)}
+  ${nextBtn("এবার লিখি", "write")}`;
+  wireSay(pn);
+  $("#wsb").addEventListener("click", () => printSheet(L.t, [L.ch, L.lo, L.ch, L.lo, L.ch], null, "en"));
+  wireNext(pn, ctx);
+}
+function eLetterWrite(pn, ctx) {
+  const { L } = ctx;
+  pn.innerHTML = `
+  <p style="text-align:center;font-weight:600;margin-bottom:12px">ধূসর অক্ষরের উপর আঙুল দিয়ে দাগ টানুন</p>
+  <div class="trace" id="tr"><div class="lines"></div><canvas id="cv"></canvas></div>
+  <div class="tmsg" id="tm" aria-live="polite"></div>
+  <div class="colors" role="group" aria-label="রং">${["#0B3D4A", "#0A7A55", "#A8862A", "#B4442F"].map((c, n) => `<button style="background:${c}" data-c="${c}" aria-pressed="${n === 0}" aria-label="রং ${bn(n + 1)}"></button>`).join("")}</div>
+  <div class="btns" style="justify-content:center"><button class="btn btn-g" id="clr">${I.erase} মুছে আবার</button><button class="btn btn-g" id="nf">ছোট হাতের লিখি</button></div>
+  ${tipBox("ইংরেজি বাম দিক থেকে লেখা হয়, উপর থেকে নিচে। শিশুর হাত ধরে প্রথমবার একসাথে লিখুন।", "উপর থেকে শুরু করে নিচে টানুন। বড় হাতের পরে ছোট হাতেরটাও লিখুন।")}
+  ${nextBtn("এবার খেলি", "quiz")}`;
+  let lo = false;
+  const tr = tracer($("#tr"), $("#cv"), () => lo ? L.lo : L.ch, ok => { $("#tm").textContent = ok ? "মাশাআল্লাহ! খুব সুন্দর হয়েছে ✓" : ""; }, "en");
+  $("#clr").addEventListener("click", () => { tr.clear(); $("#tm").textContent = ""; });
+  $("#nf").addEventListener("click", e => { lo = !lo; tr.reset(); e.currentTarget.textContent = lo ? "বড় হাতের লিখি" : "ছোট হাতের লিখি"; $("#tm").textContent = ""; });
+  $$(".colors button").forEach(b => b.addEventListener("click", () => { tr.color = b.dataset.c; $$(".colors button").forEach(x => x.setAttribute("aria-pressed", x === b)); }));
+  wireNext(pn, ctx);
+}
+const ESIM = ["bdpq", "mnhu", "vwy", "ceo", "ijl", "ftk", "sz", "gq"];
+function eLetterQuiz(pn, ctx) {
+  const { L, d } = ctx;
+  const all = d.levels.find(l => l.id === "L1").lessons;
+  const U = all.map(x => x.ch);
+  const grp = (ESIM.find(g => g.includes(L.lo)) || "").split("").filter(c => c !== L.lo);
+  const lows = shuffle(grp).concat(shuffle(all.map(x => x.lo).filter(c => c !== L.lo && !grp.includes(c)))).slice(0, 3);
+  const qs = [];
+  let o = shuffle([L.ch, ...pick(U, 3, [L.ch])]);
+  qs.push({ p: `‘${L.ch}’ (${esc(L.nm)}) কোনটি?`, enx: 1, speak: L.ch, o, a: o.indexOf(L.ch) });
+  o = shuffle([L.lo, ...lows]);
+  qs.push({ p: `<span class="enx">${L.ch}</span>-এর ছোট হাতের রূপ কোনটি?`, enx: 1, o, a: o.indexOf(L.lo) });
+  const first = L.w.toUpperCase().startsWith(L.ch);
+  o = shuffle([L.ch, ...pick(U.filter(c => !L.w.toUpperCase().includes(c)), 3)]);
+  qs.push({ p: first ? `ছবির শব্দ “${esc(L.w)}” — কোন অক্ষর দিয়ে শুরু?` : `“${esc(L.w)}” শব্দে কোন অক্ষর আছে?`, art: artOf(d, L.art), enx: 1, o, a: o.indexOf(L.ch) });
+  const wo = shuffle([L, ...pick(all.filter(x => x !== L), 3)]);
+  qs.push({ p: `“${esc(L.m)}” — ইংরেজিতে কোনটি?`, art: artOf(d, L.art), enx: 1, small: 1, speak: L.w, o: wo.map(x => x.w), a: wo.indexOf(L) });
+  quiz(pn, ctx, qs, P.track === "child" ? "অভিভাবক প্রশ্নটা জোরে পড়ে শোনাবেন" : "");
+}
+
 /* ===== কার ===== */
 const KC = [..."কখগঘচছজঝটঠডঢতথদধনপফবভমরলশসহ"];
 function karLearn(pn, ctx) {
@@ -737,7 +802,7 @@ function wordsLearn(pn, ctx) {
   const { L, d } = ctx;
   pn.innerHTML = `
   <p class="snd" style="margin-bottom:14px">${esc(L.d)} ${TTS() ? "শব্দে ছুঁলে শুনতে পাবেন।" : ""}</p>
-  <div class="wgrid">${L.items.map(x => `<button class="wc" data-say="${esc(x.w)}">${x.art ? `<span class="pic">${artOf(d, x.art)}</span>` : `<span class="pic nopic">${esc(x.w[0])}</span>`}<b>${esc(x.w)}</b></button>`).join("")}</div>
+  <div class="wgrid">${L.items.map(x => `<button class="wc" data-say="${esc(x.w)}">${x.art ? `<span class="pic">${artOf(d, x.art)}</span>` : `<span class="pic nopic">${esc(x.w[0])}</span>`}<b class="${SC(d)}">${esc(x.w)}</b>${x.m ? `<small class="mn">${esc(x.m)}</small>` : ""}</button>`).join("")}</div>
   ${noVoice()}
   ${tipBox("শব্দটা আঙুল দিয়ে বর্ণে বর্ণে দেখিয়ে ধীরে পড়ুন, তারপর একসাথে। শিশু নিজে পড়তে পারলে খুব প্রশংসা করুন।", "প্রথমে বর্ণে বর্ণে ভেঙে পড়ুন, তারপর পুরো শব্দ একবারে। ছবি দেখে মিলিয়ে নিন।")}
   ${nextBtn("এবার খেলি", "quiz")}`;
@@ -748,8 +813,10 @@ function wordsQuiz(pn, ctx) {
   const it = L.items;
   const qs = pick(it, 5).map(x => {
     const o = shuffle([x, ...pick(it, 3, [x])]);
-    return x.art ? { p: "ছবির সাথে কোন শব্দ মেলে?", art: artOf(d, x.art), small: 1, o: o.map(y => y.w), a: o.indexOf(x) }
-                 : { p: `‘${esc(x.w)}’ কোনটি?`, speak: x.w, small: 1, o: o.map(y => y.w), a: o.indexOf(x) };
+    const en = d.script === "en" ? { enx: 1 } : {};
+    return x.art ? { p: "ছবির সাথে কোন শব্দ মেলে?", art: artOf(d, x.art), small: 1, ...en, o: o.map(y => y.w), a: o.indexOf(x) }
+         : x.m && d.script === "en" ? { p: `“${esc(x.m)}” — ইংরেজিতে কোনটি?`, speak: x.w, small: 1, ...en, o: o.map(y => y.w), a: o.indexOf(x) }
+         : { p: `‘${esc(x.w)}’ কোনটি?`, speak: x.w, small: 1, ...en, o: o.map(y => y.w), a: o.indexOf(x) };
   });
   quiz(pn, ctx, qs);
 }
@@ -759,28 +826,30 @@ function sentLearn(pn, ctx) {
   const { L } = ctx;
   pn.innerHTML = `
   <p class="snd" style="margin-bottom:10px">প্রতিটি বাক্য ধীরে ধীরে পড়ুন${TTS() ? " — ছুঁলে শুনতে পাবেন" : ""}।</p>
-  <div class="sents">${L.items.map((s, n) => `<button class="sn" data-say="${esc(s)}"><span class="num">${bn(n + 1)}</span><span>${esc(s)}</span></button>`).join("")}</div>
+  <div class="sents">${L.items.map((x, n) => { const s = x.s || x; return `<button class="sn" data-say="${esc(s)}"><span class="num">${bn(n + 1)}</span><span><span class="${x.m ? "enx" : ""}">${esc(s)}</span>${x.m ? `<small class="mn">${esc(x.m)}</small>` : ""}</span></button>`; }).join("")}</div>
   ${noVoice()}
   ${tipBox("একটা বাক্য আপনি পড়ুন, তারপর শিশু আপনার পিছে পিছে পড়ুক। বাক্যের ভালো কথাগুলো নিয়ে একটু গল্প করুন।", "প্রথমে শব্দে শব্দে, তারপর পুরো বাক্য একবারে পড়ুন। পড়া সহজ হলে খাতায় লিখে ফেলুন।")}
   ${nextBtn("এবার খেলি", "quiz")}`;
   wireSay(pn); wireNext(pn, ctx);
 }
 function sentQuiz(pn, ctx) {
-  const S = ctx.L.items;
-  const pool = [...new Set(S.flatMap(s => s.replace(/।/g, "").split(/\s+/)))];
+  const S = ctx.L.items.map(x => x.s || x);
+  const pool = [...new Set(S.flatMap(s => s.replace(/[।.]/g, "").split(/\s+/)))];
   const qs = pick(S, 5).map(s => {
     const ws = s.split(/\s+/);
     const i = Math.random() * ws.length | 0;
-    const ans = ws[i].replace(/।/g, "");
-    const shown = ws.map((w, k) => k === i ? "_____" + (w.endsWith("।") ? "।" : "") : w).join(" ");
+    const ans = ws[i].replace(/[।.]/g, "");
+    const shown = ws.map((w, k) => k === i ? "_____" + (/[।.]$/.test(w) ? w.slice(-1) : "") : w).join(" ");
     const o = shuffle([ans, ...pick(pool, 3, [ans])]);
-    return { p: `খালি জায়গায় কোন শব্দ বসবে?<span class="qs">${esc(shown)}</span>`, small: 1, o, a: o.indexOf(ans) };
+    const en = ctx.d.script === "en";
+    return { p: `খালি জায়গায় কোন শব্দ বসবে?<span class="qs${en ? " enx" : ""}">${esc(shown)}</span>`, small: 1, enx: en, o, a: o.indexOf(ans) };
   });
   quiz(pn, ctx, qs);
 }
 
 /* ---------- ওয়ার্কশিট প্রিন্ট ---------- */
 function outline(g, size = 100, sc = "ar") {
+  if (sc === "en") return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><text x="50" y="70" text-anchor="middle" font-family="Andika, sans-serif" font-size="${size * .6}" fill="none" stroke="#9AA5A8" stroke-width="1.1" stroke-dasharray="2.4 2.2">${esc(g)}</text></svg>`;
   const bnF = sc === "bn";
   return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><text x="50" y="${bnF ? 72 : 62}" text-anchor="middle" ${bnF ? "" : 'dominant-baseline="middle" direction="rtl"'} font-family="${bnF ? "Hind Siliguri, sans-serif" : "Amiri Quran, Amiri, serif"}" font-weight="${bnF ? 600 : 400}" font-size="${size * (bnF ? .62 : .72)}" fill="none" stroke="#9AA5A8" stroke-width="1.1" stroke-dasharray="2.4 2.2">${esc(g)}</text></svg>`;
 }
@@ -792,10 +861,10 @@ function printSheet(title, glyphs, extra, sc = "ar") {
   $("#print").innerHTML = `
     <div class="ws-head"><b>পাঠশালা · ${esc(title)}</b><span>দারুল ইলম অনলাইন — darulilmonline.com/pathshala</span></div>
     <div class="ws-name">নাম: ______________________ &nbsp;&nbsp; তারিখ: ____________</div>
-    ${rows.map(r => `<div class="ws-row${sc === "bn" ? " ltr" : ""}">${r.map(g => outline(g, 100, sc)).join("")}</div>`).join("")}
+    ${rows.map(r => `<div class="ws-row${sc !== "ar" ? " ltr" : ""}">${r.map(g => outline(g, 100, sc)).join("")}</div>`).join("")}
     ${extra ? `<div class="ws-row">${extra.map(g => outline(g, 80, sc)).join("")}</div>` : ""}
     <div class="ws-line"></div><div class="ws-line"></div>
-    <div class="ws-foot">${sc === "bn" ? "দাগের উপর দিয়ে লিখুন — মাত্রা সবশেষে।" : "ডান দিক থেকে বামে, দাগের উপর দিয়ে লিখুন।"} সাদাকায়ে জারিয়া — ফ্রি প্রিন্ট ও বিতরণ করুন।</div>`;
+    <div class="ws-foot">${sc === "en" ? "বাম দিক থেকে, দাগের উপর দিয়ে লিখুন।" : sc === "bn" ? "দাগের উপর দিয়ে লিখুন — মাত্রা সবশেষে।" : "ডান দিক থেকে বামে, দাগের উপর দিয়ে লিখুন।"} সাদাকায়ে জারিয়া — ফ্রি প্রিন্ট ও বিতরণ করুন।</div>`;
   setTimeout(() => window.print(), 150);
 }
 

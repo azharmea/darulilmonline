@@ -299,3 +299,16 @@ a.cc:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(11,61,74,.06),0 
 .sn{display:flex;gap:14px;align-items:center;text-align:left;background:var(--ivory);border:1.5px solid var(--line);border-radius:18px;padding:14px 18px;font-size:24px;font-weight:600;color:var(--ink)}
 .sn:hover{border-color:var(--gold)}
 .sn .num{width:36px;height:36px;border-radius:50%;background:#fff;border:1.5px solid var(--gold);color:var(--gold-deep);font-size:16px;display:grid;place-items:center;flex:none}
+
+/* ইংরেজি কোর্স */
+.enx{font-family:"Andika","Hind Siliguri",sans-serif!important;direction:ltr!important}
+.glyph span.enx{transform:none;font-size:min(130px,34vw);line-height:1.2}
+.lt .g.enx{font-size:32px;line-height:1.5;margin-top:0}
+.lt.wl .g.enx{font-size:20px}
+.cont .ch.enx{font-size:26px}
+.cc .gl.eng{font-family:"Andika",sans-serif}
+.gt .g.enx{font-size:56px;line-height:1.3;transform:none}
+.opt.enb{font-family:"Andika",sans-serif;font-size:40px;color:var(--teal)}
+.opt.enb.sm,.opt.sm.enb{font-size:24px}
+.wc small.mn,.sn small.mn{display:block;font-size:14px;font-weight:500;color:var(--muted)}
+.sn .enx{font-size:24px}
