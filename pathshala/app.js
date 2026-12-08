@@ -45,12 +45,13 @@ const markDone = (c, id) => { (P.done[c] = P.done[c] || {})[id] = Date.now(); sa
 const COURSES = [
   { id: "ar", t: "আরবি", g: "ب", ar: 1, d: "হরফ চেনা থেকে শুরু করে শব্দে শব্দে কুরআন পড়া — নূরানী ধাঁচে, কুরআনের আসল তিলাওয়াত শুনে শুনে।", live: 1 },
   { id: "bn", t: "বাংলা", g: "অ", d: "স্বরবর্ণ, ব্যঞ্জনবর্ণ, কার-ফলা থেকে শব্দ আর বাক্য পড়া — প্রতিটি বর্ণের সাথে চেনা জিনিসের ছবি।", live: 1 },
+  { id: "math", t: "গণিত", g: "১২৩", d: "ছবি গুনে গুনে শুরু — সংখ্যা, ১০০ পর্যন্ত গোনা, যোগ, বিয়োগ, গুণ ও নামতা। বাংলা, ইংরেজি ও আরবি অঙ্ক পাশাপাশি।", live: 1 },
   { id: "en", t: "ইংরেজি", g: "Aa", d: "ABC আর ফোনিক্স থেকে শব্দ ও বাক্য — প্রতিটি শব্দে ছবি আর বাংলা অর্থ।", live: 1 },
 ];
 const DATA = {};
 async function load(id) {
   if (DATA[id]) return DATA[id];
-  const r = await fetch(`/pathshala/data/${id}.json?v=4`);
+  const r = await fetch(`/pathshala/data/${id}.json?v=5`);
   if (!r.ok) throw new Error("load");
   const d = await r.json();
   d.all = []; d.levels.forEach(l => (l.lessons || []).forEach(x => { x.lv = l.id; d.all.push(x); }));
@@ -217,6 +218,7 @@ async function course(id) {
   const tile = x => {
     const dn = isDone(id, x.id) ? " done" : "";
     const sc = SC(d);
+    if (x.type === "digit" || x.type === "compare") return `<a class="lt${dn}" href="#/l/${id}/${x.id}"><span class="g bnx">${x.type === "digit" ? bn(x.n) : "&lt; &gt;"}</span><span class="n">${x.type === "digit" ? `${x.n} · ${arD(x.n)}` : "বড়-ছোট"}</span></a>`;
     if (x.type === "eletter") return `<a class="lt${dn}" href="#/l/${id}/${x.id}"><span class="g ${sc}">${x.ch}${x.lo}</span><span class="n">${esc(x.nm)}</span></a>`;
     if (x.type === "letter" || x.type === "bletter") return `<a class="lt${dn}" href="#/l/${id}/${x.id}"><span class="g ${sc}">${x.ch}</span><span class="n">${esc(x.nm)}</span></a>`;
     return `<a class="lt wl${dn}" href="#/l/${id}/${x.id}"><span class="g ${sc}">${glyphOf(d, x, 3)}</span><span class="n">${esc(x.t)}</span></a>`;
@@ -236,17 +238,24 @@ async function course(id) {
     return `<section class="${cls}">
       <button class="lvh" aria-expanded="${l.id === openLv}"><span class="lvn">${l.n}</span><span><b>লেভেল ${l.n} · ${esc(l.t)}</b><span>${l.soon ? "শীঘ্রই আসছে ইনশাআল্লাহ" : esc(l.for || "")}</span></span>
       <span class="cnt">${ls.length ? `${bn(k)}/${bn(ls.length)}` : ""}</span>${I.chev}</button>
-      <div class="lvb"><p>${esc(l.d)}</p>${ls.length ? `<div class="lgrid${["letter", "bletter", "eletter"].includes(ls[0].type) ? "" : " wide"}">${ls.map(tile).join("")}</div>` : ""}</div>
+      <div class="lvb"><p>${esc(l.d)}</p>${ls.length ? `<div class="lgrid${["letter", "bletter", "eletter", "digit"].includes(ls[0].type) ? "" : " wide"}">${ls.map(tile).join("")}</div>` : ""}</div>
     </section>`;
   }).join("")}`;
   $$(".lvh").forEach(b => b.addEventListener("click", () => { const s = b.parentElement; s.classList.toggle("open"); b.setAttribute("aria-expanded", s.classList.contains("open")); }));
 }
-const SC = d => d.script === "bn" ? "bnx" : d.script === "en" ? "enx" : "ar";
+const SC = d => d.script === "bn" || d.script === "math" ? "bnx" : d.script === "en" ? "enx" : "ar";
 function gardenLetters(d, x) { return x.letters || d.levels[1].lessons.slice(x.from, x.to); }
 function glyphOf(d, x, n) {
   switch (x.type) {
     case "letter": case "bletter": return x.ch;
     case "eletter": return x.ch + x.lo;
+    case "count": return n === 1 ? bn(x.from) : `${bn(x.from)} ${bn(x.from + 1)} ${bn(x.from + 2)}`;
+    case "digit": return bn(x.n);
+    case "compare": return "&lt; &gt;";
+    case "chart": return x.q === "np" ? "৪৭ → ৪৮" : `১…${bn(x.max)}`;
+    case "tens": return "১০ + ৩";
+    case "arith": return x.op === "x" ? "২ × ৩" : `২ ${x.op === "+" ? "+" : "−"} ১`;
+    case "table": return `${bn(x.tables[0])} × ৩`;
     case "garden": return gardenLetters(d, x).slice(0, n).map(l => l.ch).join(" ");
     case "harakah": return n === 1 ? harakahGlyph(x.k).split(" ")[0] : harakahGlyph(x.k);
     case "surah": return n === 1 ? "▶" : x.ay[0][0];
@@ -272,7 +281,7 @@ async function lesson(cid, lid) {
   const i = d.all.indexOf(L), prev = d.all[i - 1], next = d.all[i + 1];
   const lv = d.levels.find(l => l.id === L.lv);
   const steps = L.type === "surah" ? [["learn", "শুনে পড়ি"], ["quiz", "খেলি"]]
-    : ["letter", "bletter", "eletter"].includes(L.type) ? [["learn", "শিখি"], ["write", "লিখি"], ["quiz", "খেলি"]]
+    : ["letter", "bletter", "eletter", "digit"].includes(L.type) ? [["learn", "শিখি"], ["write", "লিখি"], ["quiz", "খেলি"]]
     : [["learn", "শিখি"], ["quiz", "খেলি"]];
   app.innerHTML = `
   <div class="crumb"><a href="#/">পাঠশালা</a> › <a href="#/c/${cid}">${d.t}</a> › <span>লেভেল ${lv.n}</span></div>
@@ -294,6 +303,9 @@ async function lesson(cid, lid) {
                 surah: { learn: surahLearn, quiz: surahQuiz },
                 bletter: { learn: bLetterLearn, write: bLetterWrite, quiz: bLetterQuiz },
                 eletter: { learn: eLetterLearn, write: eLetterWrite, quiz: eLetterQuiz },
+                count: { learn: countLearn, quiz: countQuiz }, digit: { learn: digitLearn, write: digitWrite, quiz: digitQuiz },
+                compare: { learn: compareLearn, quiz: compareQuiz }, chart: { learn: chartLearn, quiz: chartQuiz },
+                tens: { learn: tensLearn, quiz: tensQuiz }, arith: { learn: arithLearn, quiz: arithQuiz }, table: { learn: tableLearn, quiz: tableQuiz },
                 kar: { learn: karLearn, quiz: karQuiz }, fola: { learn: folaLearn, quiz: folaQuiz },
                 words: { learn: wordsLearn, quiz: wordsQuiz }, sent: { learn: sentLearn, quiz: sentQuiz } }[L.type][s];
     f(pn, ctx);
@@ -384,7 +396,8 @@ function tracer(box, cv, getGlyph, onCheck, bnFont) {
     const g = guide.getContext("2d");
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, W);
     g.fillStyle = "#D9DEE0"; g.textAlign = "center"; g.textBaseline = "middle"; g.direction = bnFont ? "ltr" : "rtl";
-    if (bnFont === "en") { g.font = `${W * .5}px "Andika", sans-serif`; g.fillText(getGlyph(), W / 2, W * .52); }
+    if (bnFont === "ard") { g.font = `${W * .5}px "Amiri Quran", "Amiri", serif`; g.fillText(getGlyph(), W / 2, W * .66); }
+    else if (bnFont === "en") { g.font = `${W * .5}px "Andika", sans-serif`; g.fillText(getGlyph(), W / 2, W * .52); }
     else if (bnFont) { g.font = `600 ${W * .5}px "Hind Siliguri", sans-serif`; g.fillText(getGlyph(), W / 2, W * .58); }
     else { g.font = `${W * .62}px "Amiri Quran", "Amiri", serif`; g.fillText(getGlyph(), W / 2, W * .40); }
   }
@@ -419,7 +432,7 @@ function tracer(box, cv, getGlyph, onCheck, bnFont) {
     if (ok && !checked) { checked = true; onCheck(true); }
   }
   size();
-  if (document.fonts && document.fonts.load) document.fonts.load(bnFont === "en" ? `80px "Andika"` : bnFont ? `600 80px "Hind Siliguri"` : `80px "Amiri Quran"`, getGlyph()).then(() => { drawGuide(); render(); });
+  if (document.fonts && document.fonts.load) document.fonts.load(bnFont === "ard" ? `80px "Amiri Quran"` : bnFont === "en" ? `80px "Andika"` : bnFont ? `600 80px "Hind Siliguri"` : `80px "Amiri Quran"`, getGlyph()).then(() => { drawGuide(); render(); });
   let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (box.isConnected && box.clientWidth !== W) size(); }, 150); });
   return api;
 }
@@ -437,7 +450,7 @@ function quiz(pn, ctx, qs, intro) {
       <div class="qp">${q.p}</div>
       ${q.art ? `<div class="qart">${q.art}</div>` : ""}
       ${q.audio || (q.speak && TTS()) ? `<div class="btns" style="justify-content:center;margin:-6px 0 18px"><button class="btn btn-t" id="qa">${I.ear} ${q.audio ? "আবার শুনুন" : "শুনুন"}</button></div>` : ""}
-      <div class="opts">${q.o.map((o, k) => `<button class="opt${q.ar ? " arx" : ""}${q.bnx ? " bnb" : ""}${q.enx ? " enb" : ""}${q.small ? " sm" : ""}" data-k="${k}" ${q.ar ? 'lang="ar"' : ""}>${o}</button>`).join("")}</div>
+      <div class="opts">${q.o.map((o, k) => `<button class="opt${q.ar ? " arx" : ""}${q.bnx ? " bnb" : ""}${q.enx ? " enb" : ""}${q.small ? " sm" : ""}${q.num ? " numo" : ""}" data-k="${k}" ${q.ar ? 'lang="ar"' : ""}>${o}</button>`).join("")}</div>
       <div class="fb" id="fb" aria-live="assertive"></div></div>`;
     if (q.audio) { const b = $("#qa"); b.addEventListener("click", () => play(q.audio, b)); setTimeout(() => play(q.audio, b), 250); }
     else if (q.speak && TTS()) { const b = $("#qa"); b.addEventListener("click", () => say(q.speak)); setTimeout(() => say(q.speak), 250); }
@@ -844,6 +857,212 @@ function sentQuiz(pn, ctx) {
     const en = ctx.d.script === "en";
     return { p: `খালি জায়গায় কোন শব্দ বসবে?<span class="qs${en ? " enx" : ""}">${esc(shown)}</span>`, small: 1, enx: en, o, a: o.indexOf(ans) };
   });
+  quiz(pn, ctx, qs);
+}
+
+/* ===== গণিত ===== */
+const AD = "٠١٢٣٤٥٦٧٨٩";
+const arD = n => String(n).replace(/\d/g, x => AD[x]);
+const N3 = n => `<span class="n3"><b>${bn(n)}</b><i>${n}</i><i class="arn">${arD(n)}</i></span>`;
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const icons = (d, art, k, cls = "") => `<span class="icons ${cls}">${Array.from({ length: k }, () => `<span class="ic">${artOf(d, art)}</span>`).join("")}</span>`;
+const numOpts = (ans, lo = 0, hi = 200) => {
+  const set = new Set([ans]); const near = [1, -1, 2, -2, 10, -10, 3, -3, 5];
+  for (const k of shuffle(near)) { const v = ans + k; if (v >= lo && v <= hi) set.add(v); if (set.size === 4) break; }
+  while (set.size < 4) set.add(rnd(lo, Math.max(lo + 4, hi)));
+  return shuffle([...set]);
+};
+const numQ = (p, ans, extra = {}) => { const o = numOpts(ans, extra.lo ?? 0, extra.hi ?? 200); return { p, num: 1, o: o.map(N3), a: o.indexOf(ans), ...extra }; };
+
+function countLearn(pn, ctx) {
+  const { L, d } = ctx;
+  const rows = []; for (let n = L.from; n <= L.to; n++) rows.push(n);
+  pn.innerHTML = `
+  <p class="snd" style="margin-bottom:14px">প্রতিটি ছবি আঙুল দিয়ে ছুঁয়ে ছুঁয়ে গুনুন${TTS("bn") ? " — কার্ডে ছুঁলে শুনতে পাবেন" : ""}।</p>
+  <div class="cnts">${rows.map((n, k) => `<button class="cn" data-say="${bn(n)}">${icons(d, d.pics[(k + L.from) % d.pics.length], n)}<span class="cw">${N3(n)}<small>${d.wbn[n]} · ${d.wen[n]}</small></span></button>`).join("")}</div>
+  ${tipBox("শিশুর আঙুল ধরে প্রতিটি ছবি ছুঁয়ে “এক, দুই, তিন…” বলুন। ঘরের জিনিস — চামচ, খেজুর — দিয়েও এভাবে গুনুন।", "প্রতিটি ছবি ছুঁয়ে জোরে গুনুন। শেষ সংখ্যাটাই মোট কয়টা।")}
+  ${nextBtn("এবার খেলি", "quiz")}`;
+  wireSay(pn); wireNext(pn, ctx);
+}
+function countQuiz(pn, ctx) {
+  const { L, d } = ctx;
+  const qs = Array.from({ length: 5 }, (_, i) => { const n = rnd(1, L.to); return numQ(`কয়টা আছে? গুনে দেখুন${icons(d, d.pics[i % d.pics.length], n, "qicons")}`, n, { lo: 1, hi: 10 }); });
+  quiz(pn, ctx, qs, P.track === "child" ? "অভিভাবক প্রশ্নটা জোরে পড়ে শোনাবেন" : "");
+}
+
+function digitLearn(pn, ctx) {
+  const { L, d } = ctx;
+  pn.innerHTML = `
+  <div class="big">
+    <div class="glyph"><span class="bnx" lang="bn">${bn(L.n)}</span></div>
+    <div class="info">
+      <h2>${esc(L.wb)} <span style="color:var(--gold-deep)">· ${L.we} · <span class="ar" lang="ar">${L.wa}</span></span></h2>
+      <div class="d3"><div><b class="bnx">${bn(L.n)}</b><small>বাংলা</small></div><div><b class="enx">${L.n}</b><small>ইংরেজি</small></div><div><b class="ar" lang="ar">${arD(L.n)}</b><small>আরবি</small></div></div>
+      <div class="btns">${sayBtn(L.wb, "শুনুন")}<button class="btn btn-g" id="wsb">${I.print} ওয়ার্কশিট</button></div>
+    </div>
+  </div>
+  <div class="sect"><h3>${L.n ? `গুনে দেখি — ${esc(L.wb)}টি` : "শূন্য মানে কিছুই নেই"}</h3>
+    <div class="cbox">${L.n ? icons(d, L.art, L.n) : `<span class="empty0">খালি ঝুড়ি — একটাও নেই</span>`}</div></div>
+  ${tipBox(`অঙ্কটা দেখিয়ে “${esc(L.wb)}” বলুন, তারপর ছবিগুলো একসাথে গুনুন। আঙুলে ${esc(L.wb)} দেখাতে বলুন।`, `তিন লিপিতেই চিনে রাখুন — বাংলা বই, ইংরেজি দোকানের দাম, আর আরবি কুরআনের আয়াত নম্বরে কাজে লাগবে।`)}
+  ${nextBtn("এবার লিখি", "write")}`;
+  wireSay(pn);
+  $("#wsb").addEventListener("click", () => printSheet(L.t, [bn(L.n), String(L.n), bn(L.n), String(L.n), bn(L.n)], null, "bn"));
+  wireNext(pn, ctx);
+}
+function digitWrite(pn, ctx) {
+  const { L } = ctx;
+  const S = [["bn", bn(L.n), "বাংলা"], ["en", String(L.n), "ইংরেজি"], ["ard", arD(L.n), "আরবি"]];
+  let k = 0;
+  pn.innerHTML = `
+  <p style="text-align:center;font-weight:600;margin-bottom:12px">ধূসর অঙ্কের উপর আঙুল দিয়ে দাগ টানুন — <span id="sl">বাংলা</span></p>
+  <div class="trace" id="tr"><div class="lines"></div><canvas id="cv"></canvas></div>
+  <div class="tmsg" id="tm" aria-live="polite"></div>
+  <div class="btns" style="justify-content:center"><button class="btn btn-g" id="clr">${I.erase} মুছে আবার</button><button class="btn btn-g" id="nf">পরের লিপি</button></div>
+  ${tipBox("শিশুর হাত ধরে প্রথমবার একসাথে লিখুন, উপর থেকে শুরু করে।", "উপর থেকে শুরু করে ধীরে দাগ টানুন। তিন লিপিতেই একবার করে লিখুন।")}
+  ${nextBtn("এবার খেলি", "quiz")}`;
+  let tr = mk();
+  function mk() { const box = $("#tr"); const c = document.createElement("canvas"); c.id = "cv"; box.querySelector("canvas").replaceWith(c); return tracer(box, c, () => S[k][1], ok => { $("#tm").textContent = ok ? "মাশাআল্লাহ! খুব সুন্দর হয়েছে ✓" : ""; }, S[k][0]); }
+  $("#clr").addEventListener("click", () => { tr.clear(); $("#tm").textContent = ""; });
+  $("#nf").addEventListener("click", () => { k = (k + 1) % 3; $("#sl").textContent = S[k][2]; $("#tm").textContent = ""; tr = mk(); });
+  wireNext(pn, ctx);
+}
+function digitQuiz(pn, ctx) {
+  const { L, d } = ctx;
+  const others = pick([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 3, [L.n]);
+  const all = shuffle([L.n, ...others]);
+  const qs = [
+    { p: `‘${esc(L.wb)}’ কোনটি?`, num: 1, speak: L.wb, o: all.map(n => `<b class="bnx big1">${bn(n)}</b>`), a: all.indexOf(L.n) },
+    (() => { const o = shuffle([L.n, ...pick([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 3, [L.n])]); return { p: `বাংলা <b class="bnx">${bn(L.n)}</b> — ইংরেজিতে কোনটি?`, num: 1, o: o.map(n => `<b class="enx big1">${n}</b>`), a: o.indexOf(L.n) }; })(),
+    (() => { const o = shuffle([L.n, ...pick([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 3, [L.n])]); return { p: `বাংলা <b class="bnx">${bn(L.n)}</b> — আরবিতে কোনটি?`, num: 1, o: o.map(n => `<b class="ar big1" lang="ar">${arD(n)}</b>`), a: o.indexOf(L.n) }; })(),
+  ];
+  if (L.n) qs.push(numQ(`কয়টা আছে?${icons(d, L.art, L.n, "qicons")}`, L.n, { lo: 0, hi: 10 }));
+  quiz(pn, ctx, qs);
+}
+
+function compareLearn(pn, ctx) {
+  const { d } = ctx;
+  pn.innerHTML = `
+  <p class="snd">যে দিকে বেশি জিনিস, সেই সংখ্যা <b>বড়</b>। চিহ্নের খোলা মুখ সবসময় বড় সংখ্যার দিকে থাকে।</p>
+  <div class="cmp">
+    <div class="cmpr"><div>${icons(d, "mango", 5)}${N3(5)}</div><b class="sign">&gt;</b><div>${icons(d, "mango", 2)}${N3(2)}</div></div>
+    <p class="note" style="text-align:center">৫ &gt; ২ — “পাঁচ, দুইয়ের চেয়ে বড়”</p>
+    <div class="cmpr"><div>${icons(d, "apple", 3)}${N3(3)}</div><b class="sign">&lt;</b><div>${icons(d, "apple", 7)}${N3(7)}</div></div>
+    <p class="note" style="text-align:center">৩ &lt; ৭ — “তিন, সাতের চেয়ে ছোট”</p>
+    <div class="cmpr"><div>${icons(d, "flower", 4)}${N3(4)}</div><b class="sign">=</b><div>${icons(d, "flower", 4)}${N3(4)}</div></div>
+    <p class="note" style="text-align:center">৪ = ৪ — “দুটো সমান”</p>
+  </div>
+  ${tipBox("দুই হাতে আলাদা সংখ্যার খেজুর নিয়ে জিজ্ঞেস করুন — কোন হাতে বেশি?", "চিহ্ন মনে রাখার সহজ উপায়: খোলা মুখ বড়টার দিকে।")}
+  ${nextBtn("এবার খেলি", "quiz")}`;
+  wireNext(pn, ctx);
+}
+function compareQuiz(pn, ctx) {
+  const qs = [];
+  for (let i = 0; i < 3; i++) { const o = pick([1, 2, 3, 4, 5, 6, 7, 8, 9], 4); const mx = Math.max(...o); qs.push({ p: "সবচেয়ে বড় কোনটি?", num: 1, o: o.map(N3), a: o.indexOf(mx) }); }
+  for (let i = 0; i < 2; i++) { const o = pick([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 4); const mn = Math.min(...o); qs.push({ p: "সবচেয়ে ছোট কোনটি?", num: 1, o: o.map(N3), a: o.indexOf(mn) }); }
+  quiz(pn, ctx, qs);
+}
+
+function chartLearn(pn, ctx) {
+  const { L } = ctx;
+  const ns = Array.from({ length: L.max }, (_, i) => i + 1);
+  pn.innerHTML = `
+  <p class="snd">${L.q === "np" ? "কোনো সংখ্যার <b>আগেরটা</b> এক কম, <b>পরেরটা</b> এক বেশি। ৪৭-এর আগে ৪৬, পরে ৪৮।" : "প্রতিটি সারিতে দশটি সংখ্যা। ডানে গেলে এক বাড়ে, নিচে গেলে দশ বাড়ে।"}</p>
+  <div class="btns" style="margin:10px 0"><button class="btn btn-g" data-sc="bn" aria-pressed="true">বাংলা</button><button class="btn btn-g" data-sc="en">ইংরেজি</button><button class="btn btn-g" data-sc="ar">আরবি</button></div>
+  <div class="chart" id="ch">${ns.map(n => `<button class="cc1${n % 10 === 0 ? " ten" : ""}" data-n="${n}" data-say="${bn(n)}">${bn(n)}</button>`).join("")}</div>
+  ${tipBox("প্রতিদিন একটা সারি জোরে গুনুন। দশ, বিশ, ত্রিশ… সোনালি ঘরগুলো আলাদা করে দেখান।", "প্রথমে দশ দশ করে গুনুন (১০, ২০, ৩০…), তারপর প্রতিটি সারি। কোন সংখ্যার পরে কী আসে, সেটা নিজেকে প্রশ্ন করুন।")}
+  ${nextBtn("এবার খেলি", "quiz")}`;
+  $$("[data-sc]", pn).forEach(b => b.addEventListener("click", () => {
+    $$("[data-sc]", pn).forEach(x => x.setAttribute("aria-pressed", x === b));
+    const f = { bn, en: n => n, ar: arD }[b.dataset.sc];
+    $$(".cc1", pn).forEach(c => { c.textContent = f(+c.dataset.n); c.classList.toggle("arx1", b.dataset.sc === "ar"); });
+  }));
+  wireSay(pn); wireNext(pn, ctx);
+}
+function chartQuiz(pn, ctx) {
+  const { L } = ctx;
+  const qs = Array.from({ length: 5 }, (_, i) => {
+    if (L.q === "np") { const n = rnd(2, 98); return i % 2 ? numQ(`${N3(n)}-এর <b>আগে</b> কোনটি?`, n - 1, { lo: 0, hi: 100 }) : numQ(`${N3(n)}-এর <b>পরে</b> কোনটি?`, n + 1, { lo: 0, hi: 101 }); }
+    const n = rnd(1, L.max); return numQ(`‘${bn(n)}’ লেখা কোনটি? <small style="display:block;font-weight:500;color:var(--muted)">বাংলা, ইংরেজি আর আরবি — তিনভাবেই লেখা</small>`, n, { lo: 1, hi: L.max, speak: bn(n) });
+  });
+  quiz(pn, ctx, qs);
+}
+
+const tensPic = (t, o) => `<span class="tp">${Array.from({ length: t }, () => `<span class="bar">${"<i></i>".repeat(10)}</span>`).join("")}${Array.from({ length: o }, () => '<span class="one"></span>').join("")}</span>`;
+function tensLearn(pn, ctx) {
+  pn.innerHTML = `
+  <p class="snd">দশটা একক এক জায়গায় করলে হয় <b>এক দশক</b>। লম্বা দাগ = দশ, ছোট গোল = এক।</p>
+  ${[[1, 3], [2, 5], [4, 0], [3, 7]].map(([t, o]) => `<div class="tensrow">${tensPic(t, o)}<span class="teq">${bn(t)} দশক + ${bn(o)} একক = ${N3(t * 10 + o)}</span></div>`).join("")}
+  ${tipBox("দশটা করে কাঠি বা খেজুর রাবার দিয়ে বেঁধে “দশক” বানান। বাঁধা গুচ্ছ আর খোলা জিনিস দিয়ে সংখ্যা বানাতে দিন।", "যেকোনো দুই অঙ্কের সংখ্যায় বামের অঙ্ক দশক, ডানের অঙ্ক একক। ৩৭ = ৩ দশক + ৭ একক।")}
+  ${nextBtn("এবার খেলি", "quiz")}`;
+  wireNext(pn, ctx);
+}
+function tensQuiz(pn, ctx) {
+  const qs = Array.from({ length: 5 }, () => { const t = rnd(1, 5), o = rnd(0, 9); return numQ(`কত হলো?<span class="qicons">${tensPic(t, o)}</span>`, t * 10 + o, { lo: 1, hi: 99 }); });
+  quiz(pn, ctx, qs);
+}
+
+function genProb(op, mode) {
+  let a, b;
+  if (op === "x") { a = rnd(2, 4); b = rnd(2, 5); return { a, b, r: a * b }; }
+  if (op === "+") {
+    if (mode === "p5") { a = rnd(1, 3); b = rnd(1, 5 - a); }
+    else if (mode === "p10") { a = rnd(1, 7); b = rnd(1, 10 - a); }
+    else if (mode === "n20") { a = rnd(3, 15); b = rnd(2, 20 - a); }
+    else if (mode === "d2") { do { a = rnd(10, 69); b = rnd(10, 29); } while ((a % 10) + (b % 10) > 9); }
+    else { do { a = rnd(15, 69); b = rnd(6, 29); } while ((a % 10) + (b % 10) < 10 || a + b > 99); }
+    return { a, b, r: a + b };
+  }
+  if (mode === "p5") { a = rnd(2, 5); b = rnd(1, a - 1); }
+  else if (mode === "p10") { a = rnd(4, 10); b = rnd(1, a - 1); }
+  else if (mode === "n20") { a = rnd(10, 20); b = rnd(2, a - 2); }
+  else if (mode === "d2") { do { a = rnd(25, 99); b = rnd(10, a - 10); } while ((a % 10) < (b % 10)); }
+  else { do { a = rnd(30, 99); b = rnd(11, a - 5); } while ((a % 10) >= (b % 10)); }
+  return { a, b, r: a - b };
+}
+const SYM = { "+": "+", "-": "−", "x": "×" };
+function probPic(d, op, { a, b }, k = 0) {
+  const art = d.pics[k % d.pics.length];
+  if (op === "+") return `<span class="pp">${icons(d, art, a)}<b>+</b>${icons(d, art, b, "alt")}</span>`;
+  if (op === "-") return `<span class="pp">${Array.from({ length: a }, (_, i) => `<span class="ic${i >= a - b ? " gone" : ""}">${artOf(d, art)}</span>`).join("")}</span>`;
+  return `<span class="pp grp">${Array.from({ length: a }, () => `<span class="gbox">${icons(d, art, b)}</span>`).join("")}</span>`;
+}
+const colForm = (a, b, op) => `<span class="col"><span>${bn(a)}</span><span>${SYM[op]} ${bn(b)}</span><span class="ln"></span></span>`;
+const ARITH_TXT = {
+  "+": { p5: "যোগ মানে একসাথে করা। দুই দলের জিনিস মিলিয়ে গুনলেই উত্তর।", p10: "এবার একটু বড় দল। প্রথম দলের পর থেকে গোনা শুরু করলে তাড়াতাড়ি হয়।", n20: "ছবি ছাড়া যোগ। বড় সংখ্যাটা মাথায় রেখে ছোটটা আঙুলে গুনে যোগ করুন।", d2: "দুই অঙ্কের যোগ: আগে একক + একক, তারপর দশক + দশক।", c2: "একক যোগ করে ১০ বা বেশি হলে, ১ দশক “হাতে রেখে” দশকের ঘরে যোগ করুন।" },
+  "-": { p5: "বিয়োগ মানে সরিয়ে নেওয়া। কেটে দেওয়া ছবি বাদ দিয়ে বাকিগুলো গুনুন।", p10: "একটু বড় সংখ্যা — কেটে দেওয়াগুলো বাদ দিয়ে গুনুন।", n20: "ছবি ছাড়া বিয়োগ। ছোট সংখ্যা থেকে বড় সংখ্যা পর্যন্ত গুনে উঠলেও উত্তর পাওয়া যায়।", d2: "দুই অঙ্কের বিয়োগ: আগে একক − একক, তারপর দশক − দশক।", c2: "এককে উপরের অঙ্ক ছোট হলে দশকের ঘর থেকে ১ দশক (১০) ধার নিন।" },
+  "x": { g: "গুণ মানে সমান দল বারবার যোগ। ৩টা দলে ২টা করে = ২ + ২ + ২ = ৬, মানে ৩ × ২ = ৬।" },
+};
+function arithLearn(pn, ctx) {
+  const { L, d } = ctx;
+  const pic = /^p|^g/.test(L.mode);
+  const ex = Array.from({ length: 3 }, () => genProb(L.op, L.mode));
+  pn.innerHTML = `
+  <p class="snd">${ARITH_TXT[L.op][L.mode]}</p>
+  <div class="exs">${ex.map((p, k) => `<button class="exc">${pic ? probPic(d, L.op, p, k) : /2$/.test(L.mode) ? colForm(p.a, p.b, L.op) : ""}<span class="eq2">${bn(p.a)} ${SYM[L.op]} ${bn(p.b)} = <b class="ans">?</b></span><small>ছুঁয়ে উত্তর দেখুন</small></button>`).join("")}</div>
+  ${tipBox("আগে শিশু নিজে চেষ্টা করুক, তারপর কার্ড ছুঁয়ে উত্তর মিলিয়ে নিন। ভুল হলে ছবি গুনে আবার করুন।", "প্রতিটি উদাহরণ আগে খাতায় নিজে করুন, তারপর কার্ড ছুঁয়ে মিলিয়ে নিন।")}
+  ${nextBtn("এবার খেলি", "quiz")}`;
+  $$(".exc", pn).forEach((b, k) => b.addEventListener("click", () => { b.querySelector(".ans").innerHTML = bn(ex[k].r); b.classList.add("shown"); }));
+  wireNext(pn, ctx);
+}
+function arithQuiz(pn, ctx) {
+  const { L, d } = ctx;
+  const pic = /^p|^g/.test(L.mode);
+  const qs = Array.from({ length: 6 }, (_, k) => { const p = genProb(L.op, L.mode); return numQ(`${pic ? probPic(d, L.op, p, k) : ""}<span class="eq2 qeq">${bn(p.a)} ${SYM[L.op]} ${bn(p.b)} = ?</span>`, p.r, { lo: 0, hi: 200 }); });
+  quiz(pn, ctx, qs);
+}
+
+function tableLearn(pn, ctx) {
+  const { L } = ctx;
+  pn.innerHTML = `
+  <p class="snd">প্রতিদিন একটা নামতা জোরে পড়ুন${TTS("bn") ? " — লাইনে ছুঁলে শুনতে পাবেন" : ""}। মুখস্থ হলে খেলায় যাচাই করুন।</p>
+  <div class="tables">${L.tables.map(t => `<div class="tbl"><h4>${bn(t)}-এর নামতা</h4>${Array.from({ length: 10 }, (_, i) => `<button class="tr1" data-say="${bn(t)} গুণ ${bn(i + 1)} সমান ${bn(t * (i + 1))}"><span>${bn(t)} × ${bn(i + 1)}</span><b>${bn(t * (i + 1))}</b></button>`).join("")}</div>`).join("")}</div>
+  ${tipBox("ছন্দ করে নামতা বলুন — শিশুরা সুরে তাড়াতাড়ি মনে রাখে। প্রতিদিন আগের নামতাও একবার ঝালাই করুন।", "উত্তরগুলো ঢেকে নিজে বলুন, তারপর মিলিয়ে নিন। একটা নামতা পাকা হলে পরেরটা।")}
+  ${nextBtn("এবার খেলি", "quiz")}`;
+  wireSay(pn); wireNext(pn, ctx);
+}
+function tableQuiz(pn, ctx) {
+  const { L } = ctx;
+  const qs = Array.from({ length: 6 }, () => { const t = L.tables[rnd(0, L.tables.length - 1)], i = rnd(2, 10); return numQ(`<span class="eq2 qeq">${bn(t)} × ${bn(i)} = ?</span>`, t * i, { lo: 0, hi: 100 }); });
   quiz(pn, ctx, qs);
 }
 
