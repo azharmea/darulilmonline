@@ -41,8 +41,8 @@ main{flex:1;padding-top:8px;padding-bottom:40px;outline:none}
 .hero h1{font-size:clamp(30px,4.6vw,46px);line-height:1.22;margin:14px 0 10px;font-weight:700;letter-spacing:-.3px}
 .hero h1 em{font-style:normal;color:var(--gold-2)}
 .hero p{color:#D5E3E6;font-size:17.5px;max-width:520px}
-.hero .cal{font-family:var(--ar);font-size:clamp(84px,13vw,150px);line-height:1.2;text-align:center;color:var(--gold-2);text-shadow:0 6px 30px rgba(212,175,55,.35);direction:rtl;position:relative;z-index:1}
-.hero .cal small{display:block;font-family:"Hind Siliguri",sans-serif;font-size:14px;line-height:1.4;color:#BFD3D7;direction:ltr;text-shadow:none;margin-top:10px}
+.hero .cal{font-family:var(--ar);font-size:clamp(84px,13vw,150px);line-height:1.75;text-align:center;color:var(--gold-2);text-shadow:0 6px 30px rgba(212,175,55,.35);direction:rtl;position:relative;z-index:1}
+.hero .cal small{display:block;font-family:"Hind Siliguri",sans-serif;font-size:14px;line-height:1.4;color:#BFD3D7;direction:ltr;text-shadow:none;margin-top:4px}
 .stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:20px}
 .stats div{font-size:13.5px;color:#BFD3D7}.stats b{display:block;font-size:22px;color:#fff;line-height:1.2}
 @media(max-width:760px){.hero{grid-template-columns:1fr;padding:32px 22px;text-align:left}.hero .cal{order:-1;font-size:96px;margin-bottom:-10px}}
@@ -64,7 +64,8 @@ main{flex:1;padding-top:8px;padding-bottom:40px;outline:none}
 .cc{position:relative;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:26px;padding:24px;text-decoration:none;color:var(--ink);box-shadow:var(--sh);transition:transform .15s,box-shadow .2s;overflow:hidden}
 a.cc:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(11,61,74,.06),0 18px 40px rgba(11,61,74,.12)}
 .cc .gl{font-size:64px;line-height:1.3;height:84px;display:flex;align-items:center;color:var(--teal)}
-.cc .gl.arg{font-family:var(--ar)}
+.cc .gl.arg{font-family:var(--ar);font-size:56px;line-height:1.6;align-items:flex-start;overflow:visible}
+.cc .gl.arg{transform:translateY(-22px)}
 .cc h3{font-size:22px;margin:6px 0 2px}.cc p{color:var(--muted);font-size:15.5px;flex:1}
 .cc .meta{display:flex;align-items:center;justify-content:space-between;margin-top:16px;font-size:14px;font-weight:600}
 .cc .go{color:var(--teal);display:inline-flex;align-items:center;gap:6px}
