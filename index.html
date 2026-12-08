@@ -815,6 +815,30 @@ html:root:not([data-theme="light"]) .h2trust li{color:#E3E7E8}
 html:root:not([data-theme="light"]) .logo span{color:#F4F2EC!important}
 html:root:not([data-theme="light"]) .logo small{color:#D4AF37!important}
 }
+
+/* ===== রিডিজাইন ২য় ধাপ ===== */
+main>section{padding-top:clamp(56px,7vw,92px)!important;padding-bottom:clamp(56px,7vw,92px)!important}
+main>section h2{letter-spacing:-.01em}
+#courses .card,#courses article,#courses .course{transition:transform .18s,box-shadow .2s,border-color .2s}
+#courses .course:hover{border-color:#D4AF37!important}
+.why-grid>div{border-inline-start:0!important;border-top:4px solid #D4AF37!important;border-radius:20px!important;padding:24px!important;box-shadow:0 1px 2px rgba(11,61,74,.04),0 10px 26px rgba(11,61,74,.06);transition:transform .18s}
+.why-grid>div:hover{transform:translateY(-3px)}
+.why-grid h3{display:flex;align-items:center;gap:10px}
+.why-grid h3::before{content:"";width:30px;height:30px;border-radius:10px;flex:none;background:#E3F4EC url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A7A55' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/15px no-repeat}
+#faq .wrap{max-width:860px}
+#faq details{background:var(--surface);border:1px solid var(--line)!important;border-radius:16px;padding:16px 20px;margin-top:10px}
+#faq details[open]{border-color:#D4AF37!important;box-shadow:0 8px 24px rgba(11,61,74,.06)}
+#faq summary{font-weight:700;font-size:17px;cursor:pointer}
+.apside{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:10px}
+.apside li{display:flex;align-items:center;gap:10px;font-weight:600}
+.apside li::before{content:"";width:22px;height:22px;border-radius:50%;flex:none;background:#E3F4EC url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A7A55' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/12px no-repeat}
+.apwa{display:inline-flex;align-items:center;gap:8px;margin-top:20px;padding:12px 18px;border-radius:999px;background:#25D366;color:#fff!important;font-weight:700;text-decoration:none;width:max-content}
+#apply .form{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:24px;box-shadow:0 18px 44px rgba(11,61,74,.08)}
+@media(min-width:980px){
+  #apply .wrap{display:grid;grid-template-columns:.85fr 1.15fr;column-gap:56px;align-items:start}
+  #apply .wrap>h2,#apply .wrap>.lead,#apply .wrap>.apside,#apply .wrap>.apwa{grid-column:1}
+  #apply .wrap>.form{grid-column:2;grid-row:1/span 5;max-width:none!important;margin:0!important}
+}
 </style>
 </head>
 <body>
@@ -967,6 +991,8 @@ html:root:not([data-theme="light"]) .logo small{color:#D4AF37!important}
   <div class="wrap">
     <h2 data-i18n="ap.h2">ভর্তির আবেদন</h2>
     <p class="lead" data-i18n="ap.lead">ফরম পূরণ করুন — আমরা ২৪ ঘণ্টার মধ্যে WhatsApp-এ যোগাযোগ করে ফ্রি ট্রায়াল ক্লাসের সময় জানাব।</p>
+    <ul class="apside"><li data-i18n="hb.f1">লাইভ ক্লাস</li><li data-i18n="hb.f2">রেকর্ডিং</li><li data-i18n="hb.f3">মাসিক রিপোর্ট</li><li data-i18n="hb.f4">ছোট ব্যাচ বা একক</li></ul>
+    <a class="apwa" href="https://wa.me/8801329173444" target="_blank" rel="noopener">WhatsApp: 01329-173444</a>
     <form class="form" id="applyForm" novalidate>
       <label><span data-i18n="f.name">শিক্ষার্থীর নাম</span><input name="student_name" required autocomplete="name"></label>
       <label><span data-i18n="f.phone">WhatsApp নম্বর</span><input name="phone" type="tel" inputmode="tel" placeholder="01XXXXXXXXX" required autocomplete="tel"></label>
