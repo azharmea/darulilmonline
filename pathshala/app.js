@@ -1,0 +1,624 @@
+/* পাঠশালা — দারুল ইলম অনলাইন
+   শূন্য থেকে শেখা: আরবি (চালু), বাংলা ও ইংরেজি (আসছে)
+   গঠন: হ্যাশ-রাউটার → home / course / lesson। অগ্রগতি থাকে ব্রাউজারে (লগইন লাগে না)। */
+(() => {
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const app = $("#app");
+const BN = "০১২৩৪৫৬৭৮৯";
+const bn = n => String(n).replace(/\d/g, d => BN[d]);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = (a, n, not = []) => shuffle(a.filter(x => !not.includes(x))).slice(0, n);
+const p3 = n => String(n).padStart(3, "0");
+
+/* ---------- আইকন ---------- */
+const I = {
+  play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+  ear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+  print: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>',
+  arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>',
+  chev: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  mouth: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  bulb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>',
+  erase: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H8l-5-5 10-10 8 8-6 6"/><path d="m7.5 9.5 7 7"/></svg>',
+  child: '<svg viewBox="0 0 24 24" fill="none" stroke="#A8862A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 20V10l6-5 6 5v10"/><path d="M10 20v-5h4v5"/></svg>',
+  adult: '<svg viewBox="0 0 24 24" fill="none" stroke="#A8862A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>',
+  hand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  game: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="m15 17.5 2 2 4-4"/></svg>',
+  offline: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>',
+};
+
+/* ---------- অগ্রগতি (ব্রাউজারে) ---------- */
+const KEY = "pathshala.v1";
+let P = { track: null, done: {}, last: {} };
+try { P = Object.assign(P, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (_) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (_) {} };
+const isDone = (c, id) => !!(P.done[c] && P.done[c][id]);
+const markDone = (c, id) => { (P.done[c] = P.done[c] || {})[id] = Date.now(); save(); };
+
+/* ---------- কোর্স ---------- */
+const COURSES = [
+  { id: "ar", t: "আরবি", g: "ب", ar: 1, d: "হরফ চেনা থেকে শুরু করে শব্দে শব্দে কুরআন পড়া — নূরানী ধাঁচে, কুরআনের আসল তিলাওয়াত শুনে শুনে।", live: 1 },
+  { id: "bn", t: "বাংলা", g: "অ", d: "স্বরবর্ণ, ব্যঞ্জনবর্ণ, কার-ফলা, যুক্তবর্ণ থেকে সাবলীল পড়া-লেখা ও ব্যাকরণ।" },
+  { id: "en", t: "ইংরেজি", g: "Aa", d: "ABC আর ফোনিক্স থেকে শব্দ, বাক্য, পড়া, লেখা ও কথা বলা — ধাপে ধাপে।" },
+];
+const DATA = {};
+async function load(id) {
+  if (DATA[id]) return DATA[id];
+  const r = await fetch(`/pathshala/data/${id}.json?v=1`);
+  if (!r.ok) throw new Error("load");
+  const d = await r.json();
+  d.all = []; d.levels.forEach(l => (l.lessons || []).forEach(x => { x.lv = l.id; d.all.push(x); }));
+  return (DATA[id] = d);
+}
+const pct = d => { const n = d.all.length, k = d.all.filter(x => isDone(d.id, x.id)).length; return { n, k, p: n ? Math.round(k * 100 / n) : 0 }; };
+
+/* ---------- অডিও ---------- */
+const player = new Audio();
+player.preload = "auto";
+let playBtn = null, playEnd = null;
+function stopAudio() {
+  player.pause();
+  if (playBtn) playBtn.classList.remove("playing");
+  playBtn = null; playEnd = null;
+}
+function play(urls, btn, onEnd) {
+  urls = [].concat(urls);
+  const same = btn && btn === playBtn && !player.paused;
+  stopAudio();
+  if (same) return;
+  let i = 0;
+  const tryNext = () => {
+    if (i >= urls.length) { if (btn) btn.classList.remove("playing"); toast("অডিও চালানো যাচ্ছে না — ইন্টারনেট সংযোগ দেখুন।"); return; }
+    player.src = urls[i++];
+    player.play().catch(() => {});
+  };
+  player.onerror = tryNext;
+  player.onended = () => { if (playBtn) playBtn.classList.remove("playing"); const f = playEnd; playBtn = null; playEnd = null; if (f) f(); };
+  playBtn = btn || null; playEnd = onEnd || null;
+  if (btn) btn.classList.add("playing");
+  tryNext();
+}
+const wbw = (s, a, p) => `https://audio.qurancdn.com/wbw/${p3(s)}_${p3(a)}_${p3(p)}.mp3`;
+const ayahUrls = (s, a) => [`https://everyayah.com/data/Husary_Muallim_128kbps/${p3(s)}${p3(a)}.mp3`, `https://everyayah.com/data/Husary_128kbps/${p3(s)}${p3(a)}.mp3`];
+const letterUrl = (d, f) => (d.recorded || []).includes(f) ? `/pathshala/audio/ar/${f}.mp3` : null;
+
+let toastT;
+function toast(msg) {
+  let t = $("#toast");
+  if (!t) { t = document.createElement("div"); t.id = "toast"; t.setAttribute("role", "status"); t.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0B3D4A;color:#fff;padding:12px 20px;border-radius:999px;font-weight:600;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.2);max-width:90vw;text-align:center;font-size:15px"; document.body.appendChild(t); }
+  t.textContent = msg; t.style.display = "block";
+  clearTimeout(toastT); toastT = setTimeout(() => (t.style.display = "none"), 3200);
+}
+
+/* ---------- আরবি হরফের সাহায্যকারী ---------- */
+const HEAVY = "خصضطظغق";
+const CONS = { "ب": "ব", "ت": "ত", "ث": "ছ", "ج": "জ", "ح": "হ", "خ": "খ", "د": "দ", "ذ": "য", "ر": "র", "ز": "য", "س": "স", "ش": "শ", "ص": "স", "ض": "দ", "ط": "ত", "ظ": "য", "غ": "গ", "ف": "ফ", "ق": "ক", "ك": "ক", "ل": "ল", "م": "ম", "ن": "ন", "ه": "হ" };
+// v: 0 যবর, 1 যের, 2 পেশ
+function syl(ch, v) {
+  if (ch === "ا" || ch === "ع" || ch === "ء") return ["আ", "ই", "উ"][v];
+  if (ch === "و") return ["ওয়া", "উই", "উ"][v];
+  if (ch === "ي") return ["ইয়া", "ই", "ইউ"][v];
+  const c = CONS[ch];
+  const heavy = HEAVY.includes(ch) || (ch === "ر" && v !== 1);
+  return c + (v === 0 ? (heavy ? "ো" : "া") : v === 1 ? "ি" : "ু");
+}
+const MARK = ["َ", "ِ", "ُ"];
+const TAN = ["ً", "ٍ", "ٌ"];
+const SUK = "ْ", SHD = "ّ";
+const ZWJ = "‍";
+const forms = l => l.join ? [l.ch, l.ch + ZWJ, ZWJ + l.ch + ZWJ, ZWJ + l.ch] : [l.ch, l.ch, ZWJ + l.ch, ZWJ + l.ch];
+const SIMILAR = ["بتثني", "جحخ", "دذ", "رز", "سش", "صض", "طظ", "عغ", "فق", "كل", "هو"];
+function similar(ch, pool) {
+  const g = SIMILAR.find(s => s.includes(ch)) || "";
+  const near = pool.filter(x => g.includes(x) && x !== ch);
+  return shuffle(near).concat(shuffle(pool.filter(x => !g.includes(x) && x !== ch)));
+}
+const EXNOTE = {
+  alif: "শব্দের শেষে আলিফ আছে — তাই মীমকে টেনে “মা—” পড়া হয়।",
+  hamza: "শব্দের শুরুতে আলিফের উপর হামযা (أ) আছে।",
+  waw: "শব্দের শুরুতেই ওয়াও (وَ) আছে।",
+};
+
+/* ---------- কে শিখছে ---------- */
+const TRACK = { child: "শিশু শিখছে", adult: "আমি নিজে শিখছি" };
+function setTrack(t) { P.track = t; save(); updateTrackBtn(); }
+function updateTrackBtn() { const b = $("#trkBtn"); b.textContent = P.track ? (P.track === "child" ? "শিশু" : "বড়দের") : "কে শিখছে?"; }
+$("#trkBtn").addEventListener("click", () => { location.hash = "#/"; setTimeout(() => { const w = $("#who"); if (w) w.scrollIntoView({ behavior: "smooth", block: "center" }); }, 80); });
+
+/* ---------- রাউটার ---------- */
+function setNav(k) { $$(".tnav a").forEach(a => a.classList.toggle("on", a.dataset.nav === k)); }
+async function route() {
+  stopAudio();
+  const h = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+  try {
+    if (!h.length) { setNav("home"); home(); }
+    else if (h[0] === "c" && h[1]) { setNav(h[1]); await course(h[1]); }
+    else if (h[0] === "l" && h[1] && h[2]) { setNav(h[1]); await lesson(h[1], h[2]); }
+    else { location.hash = "#/"; return; }
+  } catch (e) {
+    console.error(e);
+    app.innerHTML = `<div class="empty"><p>পেজ খোলা যাচ্ছে না। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p><p style="margin-top:14px"><a class="btn btn-g" href="#/">পাঠশালায় ফিরুন</a></p></div>`;
+  }
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- হোম ---------- */
+async function home() {
+  document.title = "পাঠশালা — শূন্য থেকে শেখা | দারুল ইলম অনলাইন";
+  let ar = null; try { ar = await load("ar"); } catch (_) {}
+  const pa = ar ? pct(ar) : { n: 0, k: 0, p: 0 };
+  const cards = COURSES.map(c => c.live ? `
+    <a class="cc" href="#/c/${c.id}">
+      <span class="gl${c.ar ? " arg" : ""}">${c.g}</span>
+      <h3>${c.t}</h3><p>${c.d}</p>
+      ${pa.k ? `<div class="pbar"><i style="width:${pa.p}%"></i></div>` : ""}
+      <div class="meta"><span class="tag live">${pa.k ? `${bn(pa.k)}/${bn(pa.n)} পাঠ সম্পন্ন` : `${bn(pa.n)}টি পাঠ — চালু`}</span><span class="go">${pa.k ? "চালিয়ে যান" : "শুরু করুন"} ${I.arrow.replace("<svg", '<svg width="18" height="18"')}</span></div>
+    </a>` : `
+    <div class="cc soon"><span class="gl">${c.g}</span><h3>${c.t}</h3><p>${c.d}</p>
+      <div class="meta"><span class="tag">শীঘ্রই আসছে ইনশাআল্লাহ</span></div></div>`).join("");
+  app.innerHTML = `
+  <section class="hero">
+    <div>
+      <span class="kick">${I.heart.replace("<svg", '<svg width="16" height="16"')} সম্পূর্ণ ফ্রি · সাদাকায়ে জারিয়া</span>
+      <h1>পড়তে না জানলেও <em>শুরু হোক আজই</em></h1>
+      <p>২–৩ বছরের শিশু থেকে শুরু করে যে বড়রা কখনো পড়ালেখার সুযোগ পাননি — সবার জন্য একদম শূন্য থেকে আরবি, বাংলা ও ইংরেজি। দেখে, শুনে, আঙুলে লিখে আর খেলে খেলে।</p>
+      <div class="stats"><div><b>${bn(pa.n || 56)}+</b>আরবি পাঠ</div><div><b>৩</b>ভাষা</div><div><b>০ ৳</b>খরচ</div></div>
+    </div>
+    <div class="cal" lang="ar">${esc(ar ? ar.hero : "ٱقۡرَأۡ")}<small>“পড়ো” — কুরআনের প্রথম নাযিল হওয়া শব্দ</small></div>
+  </section>
+
+  <h2 class="h2" id="whoh">কে শিখছে?</h2>
+  <p class="sub">বেছে নিলে পাঠের টিপসগুলো সেই অনুযায়ী দেখাবে। পরে বদলাতে পারবেন।</p>
+  <div class="who" id="who" role="group" aria-labelledby="whoh">
+    <button class="whoc" data-t="child" aria-pressed="${P.track === "child"}"><span class="ic">${I.child}</span><span><b>${TRACK.child}</b><span>অভিভাবক পাশে বসে শেখাবেন — ছোট ছোট খেলা আর প্রশংসা দিয়ে।</span></span></button>
+    <button class="whoc" data-t="adult" aria-pressed="${P.track === "adult"}"><span class="ic">${I.adult}</span><span><b>${TRACK.adult}</b><span>বড় বয়সে শেখা লজ্জার নয় — নিজের গতিতে, কেউ দেখবে না।</span></span></button>
+  </div>
+
+  <h2 class="h2">ভাষা বেছে নিন</h2>
+  <p class="sub">প্রতিটি ভাষা আলাদা ক্লাস — লেভেল ০ থেকে ধাপে ধাপে উপরে।</p>
+  <div class="courses">${cards}</div>
+
+  <h2 class="h2">যেভাবে শেখা হয়</h2>
+  <p class="sub">প্রতিটি পাঠ দিনে ৫–১০ মিনিটের — অল্প অল্প কিন্তু প্রতিদিন।</p>
+  <div class="feat">
+    <div>${I.ear}<b>শুনে শিখি</b><span>কুরআনের শব্দ আর আয়াত আসল তিলাওয়াতে শোনা যায়।</span></div>
+    <div>${I.hand}<b>আঙুলে লিখি</b><span>স্ক্রিনে হরফের উপর দাগ টেনে লেখার অনুশীলন।</span></div>
+    <div>${I.game}<b>খেলে যাচাই</b><span>প্রতিটি পাঠের শেষে ছোট খেলা — ভুল হলে আবার শেখায়।</span></div>
+    <div>${I.print}<b>প্রিন্ট ওয়ার্কশিট</b><span>খাতায় লেখার জন্য প্রতিটি পাঠের ছাপার পাতা।</span></div>
+    <div>${I.offline}<b>লগইন লাগে না</b><span>অগ্রগতি আপনার ফোনেই মনে থাকে।</span></div>
+    <div>${I.heart}<b>মিউজিক নেই, ছবি নেই</b><span>শরীয়তসম্মত পরিবেশ — প্রাণী বা মানুষের ছবি নেই।</span></div>
+  </div>`;
+  $$(".whoc").forEach(b => b.addEventListener("click", () => {
+    setTrack(b.dataset.t);
+    $$(".whoc").forEach(x => x.setAttribute("aria-pressed", x === b));
+    toast(b.dataset.t === "child" ? "ঠিক আছে — অভিভাবকের জন্য টিপস দেখাবে।" : "ঠিক আছে — নিজে শেখার টিপস দেখাবে।");
+  }));
+}
+
+/* ---------- কোর্স পেজ ---------- */
+async function course(id) {
+  const c = COURSES.find(x => x.id === id);
+  if (!c) { location.hash = "#/"; return; }
+  if (!c.live) { app.innerHTML = `<div class="empty"><p>${c.t} কোর্স শীঘ্রই আসছে ইনশাআল্লাহ।</p><p style="margin-top:14px"><a class="btn btn-g" href="#/">পাঠশালায় ফিরুন</a></p></div>`; return; }
+  const d = await load(id);
+  document.title = `${d.t} — পাঠশালা | দারুল ইলম অনলাইন`;
+  const pr = pct(d);
+  const next = d.all.find(x => !isDone(id, x.id)) || d.all[0];
+  const lastId = P.last[id];
+  const openLv = (d.all.find(x => x.id === lastId) || next).lv;
+  const tile = x => {
+    const dn = isDone(id, x.id) ? " done" : "";
+    if (x.type === "letter") return `<a class="lt${dn}" href="#/l/${id}/${x.id}"><span class="g">${x.ch}</span><span class="n">${esc(x.nm)}</span></a>`;
+    const g = x.type === "garden" ? d.levels[1].lessons.slice(x.from, x.from + 3).map(l => l.ch).join(" ")
+      : x.type === "harakah" ? harakahGlyph(x.k) : x.ay[0][0];
+    return `<a class="lt wl${dn}" href="#/l/${id}/${x.id}"><span class="g ar">${g}</span><span class="n">${esc(x.t)}</span></a>`;
+  };
+  app.innerHTML = `
+  <div class="crumb"><a href="#/">পাঠশালা</a> › <span>${d.t}</span></div>
+  <div class="chead"><h1>${d.t} <span class="ar" style="color:var(--gold-deep);font-size:.8em">${d.tAr}</span></h1><span class="pct">${bn(pr.k)}/${bn(pr.n)} পাঠ · ${bn(pr.p)}%</span></div>
+  <div class="pbar" style="margin-top:0"><i style="width:${pr.p}%"></i></div>
+  <a class="cont" href="#/l/${id}/${next.id}">
+    <span class="ch">${next.type === "letter" ? next.ch : next.type === "harakah" ? harakahGlyph(next.k).split(" ")[0] : next.type === "garden" ? d.levels[1].lessons[next.from].ch : "▶"}</span>
+    <span><small>${pr.k ? "পরের পাঠ" : "প্রথম পাঠ দিয়ে শুরু করুন"}</small><b>${esc(next.t)}</b></span>
+    <span class="arw">${I.arrow.replace("<svg", '<svg width="22" height="22"')}</span>
+  </a>
+  ${d.levels.map(l => {
+    const ls = l.lessons || [], k = ls.filter(x => isDone(id, x.id)).length;
+    const cls = ["lvl", l.soon ? "soon" : "", ls.length && k === ls.length ? "done" : "", l.id === openLv ? "open" : ""].join(" ");
+    return `<section class="${cls}">
+      <button class="lvh" aria-expanded="${l.id === openLv}"><span class="lvn">${l.n}</span><span><b>লেভেল ${l.n} · ${esc(l.t)}</b><span>${l.soon ? "শীঘ্রই আসছে ইনশাআল্লাহ" : esc(l.for || "")}</span></span>
+      <span class="cnt">${ls.length ? `${bn(k)}/${bn(ls.length)}` : ""}</span>${I.chev}</button>
+      <div class="lvb"><p>${esc(l.d)}</p>${ls.length ? `<div class="lgrid${l.id === "L1" ? "" : " wide"}">${ls.map(tile).join("")}</div>` : ""}</div>
+    </section>`;
+  }).join("")}`;
+  $$(".lvh").forEach(b => b.addEventListener("click", () => { const s = b.parentElement; s.classList.toggle("open"); b.setAttribute("aria-expanded", s.classList.contains("open")); }));
+}
+function harakahGlyph(k) {
+  return { fatha: "بَ تَ", kasra: "بِ تِ", damma: "بُ تُ", mix: "بَ بِ بُ", tanfath: "بً تً", tankasr: "بٍ تٍ", tandamm: "بٌ تٌ", sukun: "اَبْ", shadda: "اَبَّ", madd: "بَا بِيْ" }[k];
+}
+
+/* ---------- লেসন পেজ ---------- */
+async function lesson(cid, lid) {
+  const d = await load(cid);
+  const L = d.all.find(x => x.id === lid);
+  if (!L) { location.hash = `#/c/${cid}`; return; }
+  P.last[cid] = lid; save();
+  document.title = `${L.t} — পাঠশালা`;
+  const i = d.all.indexOf(L), prev = d.all[i - 1], next = d.all[i + 1];
+  const lv = d.levels.find(l => l.id === L.lv);
+  const steps = L.type === "surah" ? [["learn", "শুনে পড়ি"], ["quiz", "খেলি"]]
+    : L.type === "letter" ? [["learn", "শিখি"], ["write", "লিখি"], ["quiz", "খেলি"]]
+    : [["learn", "শিখি"], ["quiz", "খেলি"]];
+  app.innerHTML = `
+  <div class="crumb"><a href="#/">পাঠশালা</a> › <a href="#/c/${cid}">${d.t}</a> › <span>লেভেল ${lv.n}</span></div>
+  <div class="lhead"><h1>${esc(L.t)}</h1>${isDone(cid, L.id) ? `<span class="tag live">${I.check.replace("<svg", '<svg width="14" height="14" style="vertical-align:-2px"')} সম্পন্ন</span>` : ""}</div>
+  <div class="steps" role="tablist">${steps.map(([k, t], n) => `<button role="tab" data-s="${k}">${bn(n + 1)}. ${t}</button>`).join("")}</div>
+  <div class="panel" id="pn"></div>
+  <div class="navl">
+    ${prev ? `<a class="btn btn-g" href="#/l/${cid}/${prev.id}">${I.back} আগের পাঠ</a>` : "<span></span>"}
+    ${next ? `<a class="btn btn-g" href="#/l/${cid}/${next.id}">পরের পাঠ ${I.arrow}</a>` : ""}
+  </div>`;
+  const pn = $("#pn");
+  const ctx = { d, L, cid, next, go };
+  function go(s) {
+    stopAudio();
+    $$(".steps button").forEach(b => { b.classList.toggle("on", b.dataset.s === s); b.setAttribute("aria-selected", b.dataset.s === s); });
+    const f = { letter: { learn: letterLearn, write: letterWrite, quiz: letterQuiz },
+                garden: { learn: gardenLearn, quiz: gardenQuiz },
+                harakah: { learn: harakahLearn, quiz: harakahQuiz },
+                surah: { learn: surahLearn, quiz: surahQuiz } }[L.type][s];
+    f(pn, ctx);
+    const st = $(".steps"); if (st.getBoundingClientRect().top < 70) window.scrollTo({ top: st.offsetTop - 90, behavior: "smooth" });
+  }
+  $$(".steps button").forEach(b => b.addEventListener("click", () => go(b.dataset.s)));
+  go("learn");
+}
+
+function tipBox(child, adult) {
+  const t = P.track === "adult" ? adult : child;
+  return t ? `<div class="tip">${I.bulb}<div><b>${P.track === "adult" ? "আপনার জন্য" : "অভিভাবকের জন্য"}</b>${t}</div></div>` : "";
+}
+function nextBtn(label, s) { return `<div class="btns" style="justify-content:center;margin-top:26px"><button class="btn btn-p" data-go="${s}">${label} ${I.arrow}</button></div>`; }
+function wireNext(pn, ctx) { $$("[data-go]", pn).forEach(b => b.addEventListener("click", () => ctx.go(b.dataset.go))); }
+
+/* ===== হরফের পাঠ ===== */
+function letterLearn(pn, ctx) {
+  const { L, d } = ctx;
+  const au = letterUrl(d, L.f);
+  const fm = forms(L);
+  const fl = ["একা", "শুরুতে", "মাঝে", "শেষে"];
+  const ex = L.ex;
+  pn.innerHTML = `
+  <div class="big">
+    <div class="glyph">${L.heavy ? '<span class="hv">মোটা</span>' : ""}<span lang="ar">${L.ch}</span></div>
+    <div class="info">
+      <h2>${esc(L.nm)} <span class="ar" lang="ar">${L.ar}</span></h2>
+      <p class="snd">আওয়াজ: <b>${esc(L.snd)}</b>${L.heavy ? " — মোটা (পুর) করে" : ""}</p>
+      <div class="mk">${I.mouth}<div><b>কোথা থেকে উচ্চারণ হয়</b>${esc(L.mk)}</div></div>
+      <div class="btns">
+        ${au ? `<button class="btn btn-t" id="la">${I.ear} নাম শুনুন</button>` : ""}
+        <button class="btn btn-g" id="wsb">${I.print} ওয়ার্কশিট</button>
+      </div>
+      ${au ? "" : `<p class="note">হরফের নামের অডিও আমাদের কারী সাহেবের কণ্ঠে শীঘ্রই যোগ হবে ইনশাআল্লাহ। ততক্ষণ নিচে কুরআনের শব্দটি শুনুন।</p>`}
+    </div>
+  </div>
+  <div class="sect"><h3>চার রূপ <small>— শব্দের কোথায় বসেছে, তাতে চেহারা বদলায়</small></h3>
+    <div class="forms">${fm.map((g, n) => `<div class="form"><span class="g" lang="ar">${g}</span><small>${fl[n]}</small></div>`).join("")}</div>
+    ${L.join ? "" : `<p class="note">${esc(L.nm)} পরের হরফের সাথে জোড়া লাগে না — তাই শুরু আর মাঝের রূপ আলাদা হয় না।</p>`}
+  </div>
+  <div class="sect"><h3>কুরআনে খুঁজি <small>— সূরা ${bn(ex.s)}, আয়াত ${bn(ex.a)}</small></h3>
+    <button class="qw" id="qw"><span><small>ট্যাপ করে শুনুন</small><span class="w" lang="ar">${ex.w}</span></span><span class="pl">${I.play}</span></button>
+    <p class="note">${esc(EXNOTE[L.f] || `এই শব্দের শুরুতেই ${L.nm} (${L.ch}) আছে।`)}</p>
+  </div>
+  ${tipBox(`শিশুকে হরফটা দেখিয়ে নামটা তিনবার বলুন, তারপর তাকে বলতে দিন। সঠিক হলে প্রশংসা করুন — “মাশাআল্লাহ!” আজ এটুকুই যথেষ্ট।`,
+           `হরফটা দেখে নামটা জোরে তিনবার বলুন। উচ্চারণের জায়গাটা আয়নায় দেখে মিলিয়ে নিন। তাড়াহুড়া নেই — প্রতিদিন একটা হরফই যথেষ্ট।`)}
+  ${nextBtn("এবার লিখি", "write")}`;
+  if (au) $("#la").addEventListener("click", e => play(au, e.currentTarget));
+  $("#qw").addEventListener("click", e => play(wbw(ex.s, ex.a, ex.p), e.currentTarget));
+  $("#wsb").addEventListener("click", () => printSheet(L.t, [L.ch], fm));
+  wireNext(pn, ctx);
+}
+
+function letterWrite(pn, ctx) {
+  const { L } = ctx;
+  pn.innerHTML = `
+  <p style="text-align:center;font-weight:600;margin-bottom:12px">ধূসর হরফের উপর আঙুল দিয়ে দাগ টানুন</p>
+  <div class="trace" id="tr"><div class="lines"></div><canvas id="cv"></canvas></div>
+  <div class="tmsg" id="tm" aria-live="polite"></div>
+  <div class="colors" role="group" aria-label="রং">${["#0B3D4A", "#0A7A55", "#A8862A", "#B4442F"].map((c, n) => `<button style="background:${c}" data-c="${c}" aria-pressed="${n === 0}" aria-label="রং ${bn(n + 1)}"></button>`).join("")}</div>
+  <div class="btns" style="justify-content:center"><button class="btn btn-g" id="clr">${I.erase} মুছে আবার</button>
+    <button class="btn btn-g" id="nf">অন্য রূপ লিখি</button></div>
+  ${tipBox("শিশুর হাত ধরে প্রথমবার একসাথে লিখুন, তারপর সে নিজে লিখুক। হরফের উপর থেকে শুরু করে ডান দিক থেকে বামে লেখা হয়।", "আরবি ডান দিক থেকে বামে লেখা হয়। ধীরে ধীরে, পুরো হরফটা ঢেকে দাগ টানুন।")}
+  ${nextBtn("এবার খেলি", "quiz")}`;
+  const fm = forms(L), fl = ["একা", "শুরুতে", "মাঝে", "শেষে"];
+  let fi = 0;
+  const tr = tracer($("#tr"), $("#cv"), () => fm[fi], ok => { $("#tm").textContent = ok ? "মাশাআল্লাহ! খুব সুন্দর হয়েছে ✓" : ""; });
+  $("#clr").addEventListener("click", () => { tr.clear(); $("#tm").textContent = ""; });
+  $("#nf").addEventListener("click", () => { fi = (fi + 1) % 4; tr.reset(); $("#tm").textContent = `এখন লিখছেন: ${fl[fi]} রূপ`; });
+  $$(".colors button").forEach(b => b.addEventListener("click", () => { tr.color = b.dataset.c; $$(".colors button").forEach(x => x.setAttribute("aria-pressed", x === b)); }));
+  wireNext(pn, ctx);
+}
+
+/* ট্রেসিং ক্যানভাস — ধূসর হরফ আঁকে, আঙুলের দাগ কতটা ঢেকেছে মাপে */
+function tracer(box, cv, getGlyph, onCheck) {
+  const ctx = cv.getContext("2d");
+  const guide = document.createElement("canvas"), ink = document.createElement("canvas");
+  let W = 0, dpr = 1, drawing = false, last = null, checked = false;
+  const api = { color: "#0B3D4A", clear, reset };
+  function size() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = box.clientWidth;
+    [cv, guide, ink].forEach(c => { c.width = W * dpr; c.height = W * dpr; });
+    drawGuide(); clear();
+  }
+  function drawGuide() {
+    const g = guide.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, W);
+    g.fillStyle = "#D9DEE0"; g.textAlign = "center"; g.textBaseline = "middle"; g.direction = "rtl";
+    const fs = W * .62;
+    g.font = `${fs}px "Amiri Quran", "Amiri", serif`;
+    g.fillText(getGlyph(), W / 2, W * .40);
+  }
+  function render() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(guide, 0, 0); ctx.drawImage(ink, 0, 0);
+  }
+  function clear() { ink.getContext("2d").clearRect(0, 0, ink.width, ink.height); checked = false; render(); }
+  function reset() { drawGuide(); clear(); }
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left), (e.clientY - r.top)]; };
+  cv.addEventListener("pointerdown", e => { drawing = true; last = pos(e); cv.setPointerCapture(e.pointerId); stroke(last, last); });
+  cv.addEventListener("pointermove", e => { if (!drawing) return; const p = pos(e); stroke(last, p); last = p; });
+  const up = () => { if (!drawing) return; drawing = false; check(); };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  function stroke(a, b) {
+    const k = ink.getContext("2d");
+    k.setTransform(dpr, 0, 0, dpr, 0, 0);
+    k.strokeStyle = api.color; k.lineWidth = Math.max(10, W * .045); k.lineCap = "round"; k.lineJoin = "round";
+    k.beginPath(); k.moveTo(a[0], a[1]); k.lineTo(b[0], b[1]); k.stroke();
+    render();
+  }
+  function check() {
+    const gd = guide.getContext("2d").getImageData(0, 0, guide.width, guide.height).data;
+    const id = ink.getContext("2d").getImageData(0, 0, ink.width, ink.height).data;
+    let g = 0, hit = 0, stray = 0;
+    const step = 4 * Math.max(2, Math.round(dpr * 3));
+    for (let i = 3; i < gd.length; i += step) {
+      const gg = gd[i] > 40, ii = id[i] > 40;
+      if (gg) { g++; if (ii) hit++; } else if (ii) stray++;
+    }
+    const ok = g > 0 && hit / g > .6 && stray < g * 1.6;
+    if (ok && !checked) { checked = true; onCheck(true); }
+  }
+  size();
+  if (document.fonts && document.fonts.load) document.fonts.load(`80px "Amiri Quran"`).then(() => { drawGuide(); render(); });
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (box.isConnected && box.clientWidth !== W) size(); }, 150); });
+  return api;
+}
+
+/* সাধারণ কুইজ */
+function quiz(pn, ctx, qs, intro) {
+  let n = 0, score = 0;
+  const res = [];
+  function show() {
+    if (n >= qs.length) return finish();
+    const q = qs[n];
+    pn.innerHTML = `<div class="qz">
+      <div class="dots">${qs.map((_, k) => `<i class="${k < n ? (res[k] ? "ok" : "no") : k === n ? "on" : ""}"></i>`).join("")}</div>
+      ${n === 0 && intro ? `<p class="qn">${intro}</p>` : `<p class="qn">প্রশ্ন ${bn(n + 1)} / ${bn(qs.length)}</p>`}
+      <div class="qp">${q.p}</div>
+      ${q.audio ? `<div class="btns" style="justify-content:center;margin:-6px 0 18px"><button class="btn btn-t" id="qa">${I.ear} আবার শুনুন</button></div>` : ""}
+      <div class="opts">${q.o.map((o, k) => `<button class="opt${q.ar ? " arx" : ""}" data-k="${k}" ${q.ar ? 'lang="ar"' : ""}>${o}</button>`).join("")}</div>
+      <div class="fb" id="fb" aria-live="assertive"></div></div>`;
+    if (q.audio) { const b = $("#qa"); b.addEventListener("click", () => play(q.audio, b)); setTimeout(() => play(q.audio, b), 250); }
+    let tried = false;
+    $$(".opt", pn).forEach(b => b.addEventListener("click", () => {
+      const k = +b.dataset.k, fb = $("#fb");
+      if (k === q.a) {
+        b.classList.add("right");
+        if (!tried) score++;
+        res[n] = !tried;
+        fb.className = "fb ok"; fb.textContent = ["মাশাআল্লাহ! সঠিক ✓", "আলহামদুলিল্লাহ! ঠিক হয়েছে ✓", "বারাকাল্লাহু ফীক! ✓"][n % 3];
+        $$(".opt", pn).forEach(x => (x.disabled = true));
+        setTimeout(() => { n++; show(); }, 1000);
+      } else {
+        tried = true; b.classList.add("wrong"); b.disabled = true;
+        fb.className = "fb no"; fb.textContent = q.hint || "আবার চেষ্টা করুন — আপনি পারবেন!";
+      }
+    }));
+  }
+  function finish() {
+    stopAudio();
+    markDone(ctx.cid, ctx.L.id);
+    const full = score === qs.length;
+    pn.innerHTML = `<div class="done-card">
+      <div class="seal">${I.check}</div>
+      <h2>আলহামদুলিল্লাহ! পাঠ সম্পন্ন</h2>
+      <p>${bn(qs.length)}টির মধ্যে প্রথম চেষ্টায় সঠিক: <b>${bn(score)}</b>${full ? " — অসাধারণ!" : " — আবার খেলে আরও পাকা করতে পারেন।"}</p>
+      <div class="btns" style="justify-content:center;margin-top:20px">
+        ${ctx.next ? `<a class="btn btn-p" href="#/l/${ctx.cid}/${ctx.next.id}">পরের পাঠ: ${esc(ctx.next.t)} ${I.arrow}</a>` : `<a class="btn btn-p" href="#/c/${ctx.cid}">কোর্সে ফিরুন</a>`}
+        <button class="btn btn-g" id="again">আবার খেলি</button>
+      </div>
+      ${P.track === "child" ? `<p class="note" style="margin-top:16px">শিশুকে আজকের পাঠের জন্য প্রশংসা করুন। আগামীকাল আগের পাঠটা একবার ঝালাই করে নতুন পাঠ শুরু করুন।</p>` : ""}
+    </div>`;
+    $("#again").addEventListener("click", () => ctx.go("quiz"));
+    const t = $(".lhead .tag"); if (!t) $(".lhead").insertAdjacentHTML("beforeend", `<span class="tag live">সম্পন্ন</span>`);
+  }
+  show();
+}
+
+function letterQuiz(pn, ctx) {
+  const { L, d } = ctx;
+  const letters = d.levels[1].lessons;
+  const pool = letters.map(x => x.ch);
+  const by = ch => letters.find(x => x.ch === ch);
+  const opts = (ans, list) => { const o = shuffle([ans, ...list.slice(0, 3)]); return { o, a: o.indexOf(ans) }; };
+  const qs = [];
+  let q = opts(L.ch, similar(L.ch, pool));
+  qs.push({ p: `‘${esc(L.nm)}’ কোনটি?`, ar: 1, ...q });
+  const names = similar(L.ch, pool).map(c => by(c).nm).filter(n => n !== L.nm);
+  q = opts(L.nm, [...new Set(names)]);
+  qs.push({ p: `এই হরফের নাম কী?<span class="ar" lang="ar">${L.ch}</span>`, ...q });
+  if (L.join) {
+    const others = similar(L.ch, pool).filter(c => by(c).join);
+    const right = L.ch + ZWJ;
+    q = opts(right, others.map(c => c + ZWJ));
+    qs.push({ p: `কোনটি ‘${esc(L.nm)}’-এর শুরুর রূপ?`, ar: 1, ...q });
+  } else {
+    q = opts(L.ch, pick(pool, 6, [L.ch]));
+    qs.push({ p: `আবার খুঁজুন — ‘${esc(L.nm)}’ কোনটি?`, ar: 1, ...q });
+  }
+  const ex = L.ex;
+  const firsts = letters.filter(x => x.ch !== L.ch && !["alif", "hamza"].includes(x.f)).map(x => x.ex);
+  const exs = pick(firsts, 3);
+  const o = shuffle([ex, ...exs]);
+  qs.push({ p: "শুনুন — কোন শব্দটি পড়া হলো?", ar: 1, audio: wbw(ex.s, ex.a, ex.p), o: o.map(x => x.w), a: o.indexOf(ex) });
+  quiz(pn, ctx, qs);
+}
+
+/* ===== হরফের বাগান (লেভেল ০) ===== */
+function gardenLearn(pn, ctx) {
+  const { L, d } = ctx;
+  const ls = d.levels[1].lessons.slice(L.from, L.to);
+  pn.innerHTML = `
+  <p style="text-align:center;font-weight:600;margin-bottom:16px">যে কোনো হরফে ছুঁয়ে দিন — নাম দেখাবে</p>
+  <div class="garden">${ls.map(x => `<button class="gt" data-f="${x.f}"><span class="g" lang="ar">${x.ch}</span><span class="n"></span></button>`).join("")}</div>
+  <div class="btns" style="justify-content:center"><button class="btn btn-g" id="wsb">${I.print} ওয়ার্কশিট</button></div>
+  ${tipBox("শিশুকে কোলে নিয়ে বসুন। একটা হরফ ছুঁয়ে নামটা সুর করে বলুন, শিশুকে বলতে দিন। ৫ মিনিটের বেশি নয় — খেলা যেন আনন্দের থাকে।", "প্রতিটি হরফ ছুঁয়ে নামটা জোরে বলুন। চেহারাগুলো মনে রাখার চেষ্টা করুন — পরের লেভেলে প্রতিটি আলাদা করে শিখবেন।")}
+  ${nextBtn("এবার খেলি", "quiz")}`;
+  $$(".gt", pn).forEach(b => b.addEventListener("click", () => {
+    const x = ls.find(l => l.f === b.dataset.f);
+    $$(".gt", pn).forEach(t => t.classList.toggle("on", t === b));
+    b.querySelector(".n").textContent = x.nm;
+    const au = letterUrl(d, x.f); if (au) play(au, b);
+  }));
+  $("#wsb").addEventListener("click", () => printSheet(L.t, ls.map(x => x.ch)));
+  wireNext(pn, ctx);
+}
+function gardenQuiz(pn, ctx) {
+  const { L, d } = ctx;
+  const ls = d.levels[1].lessons.slice(L.from, L.to);
+  const qs = shuffle(ls).map(x => {
+    const o = shuffle([x.ch, ...pick(ls.map(l => l.ch), 3, [x.ch])]);
+    return { p: `‘${esc(x.nm)}’ ছুঁয়ে দিন`, ar: 1, o, a: o.indexOf(x.ch) };
+  });
+  quiz(pn, ctx, qs, P.track === "child" ? "অভিভাবক প্রশ্নটা জোরে পড়ে শোনাবেন" : "");
+}
+
+/* ===== হরকত (লেভেল ২) ===== */
+const HL = "ابتثجحخدذرزسشصضطظعغفقكلمنوهي".split("");
+function harakahItems(k) {
+  const S = (g, t) => ({ g, t });
+  const base = HL;
+  switch (k) {
+    case "fatha": return base.map(c => S(c + MARK[0], syl(c, 0)));
+    case "kasra": return base.map(c => S(c + MARK[1], syl(c, 1)));
+    case "damma": return base.map(c => S(c + MARK[2], syl(c, 2)));
+    case "mix": return base.flatMap(c => [0, 1, 2].map(v => S(c + MARK[v], syl(c, v))));
+    case "tanfath": return base.map(c => S(c + TAN[0], syl(c, 0) + "ন"));
+    case "tankasr": return base.map(c => S(c + TAN[1], syl(c, 1) + "ন"));
+    case "tandamm": return base.map(c => S(c + TAN[2], syl(c, 2) + "ন"));
+    case "sukun": return base.filter(c => !"اعوي".includes(c)).map(c => S("ا" + MARK[0] + c + SUK, "আ" + CONS[c] + "্"));
+    case "shadda": return base.filter(c => !"اعوي".includes(c)).map(c => S("ا" + MARK[0] + c + SHD + MARK[0], "আ" + CONS[c] + "্" + syl(c, 0)));
+    case "madd": return base.filter(c => !"اوي".includes(c)).flatMap(c => [
+      S(c + MARK[0] + "ا", syl(c, 0) + "—"), S(c + MARK[1] + "ي" + SUK, syl(c, 1).replace(/ি$/, "ী").replace(/^ই$/, "ঈ") + "—"), S(c + MARK[2] + "و" + SUK, syl(c, 2).replace(/ু$/, "ূ").replace(/^উ$/, "ঊ") + "—")]);
+  }
+  return [];
+}
+function harakahLearn(pn, ctx) {
+  const { L } = ctx;
+  const it = harakahItems(L.k);
+  const demo = harakahGlyph(L.k).split(" ")[0];
+  pn.innerHTML = `
+  <div class="mark-demo"><div class="glyph"><span lang="ar">${demo}</span></div>
+    <div class="info" style="flex:1;min-width:240px"><h2>${esc(L.t)}</h2><p class="snd">${esc(L.d)}</p>
+      <p class="note">বাংলা উচ্চারণ শুধু কাছাকাছি একটা সাহায্য — সঠিক উচ্চারণ শিক্ষক বা অডিও থেকে মিলিয়ে নিন।</p></div></div>
+  <div class="sect"><h3>পড়ে দেখি <small>— ছুঁয়ে উচ্চারণ দেখুন</small></h3>
+    <div class="btns" style="margin:0 0 12px"><button class="btn btn-g" id="hide" aria-pressed="false">উচ্চারণ লুকিয়ে নিজে পড়ি</button><button class="btn btn-g" id="wsb">${I.print} ওয়ার্কশিট</button></div>
+    <div class="syl" id="sy">${it.map((x, n) => `<button class="sy" data-n="${n}"><span class="g" lang="ar">${x.g}</span><span class="t">${x.t}</span></button>`).join("")}</div>
+  </div>
+  ${tipBox("প্রতিদিন এক সারি পড়ান। আগে আপনি পড়ুন, তারপর শিশু। ভুল হলে বকা নয় — আবার একসাথে পড়ুন।", "প্রথমে উচ্চারণ দেখে পড়ুন, তারপর “লুকিয়ে নিজে পড়ি” চেপে নিজে নিজে পড়ুন। আটকে গেলে হরফটা ছুঁয়ে দেখে নিন।")}
+  ${nextBtn("এবার খেলি", "quiz")}`;
+  const box = $("#sy"), hb = $("#hide");
+  hb.addEventListener("click", () => { const on = hb.getAttribute("aria-pressed") !== "true"; hb.setAttribute("aria-pressed", on); hb.textContent = on ? "উচ্চারণ দেখাও" : "উচ্চারণ লুকিয়ে নিজে পড়ি"; $$(".sy", box).forEach(s => { s.classList.toggle("hide", on); s.classList.remove("on"); }); });
+  $$(".sy", box).forEach(s => s.addEventListener("click", () => s.classList.toggle("on")));
+  $("#wsb").addEventListener("click", () => printSheet(L.t, it.slice(0, 15).map(x => x.g)));
+  wireNext(pn, ctx);
+}
+function harakahQuiz(pn, ctx) {
+  const it = harakahItems(ctx.L.k);
+  const uniq = []; const seen = new Set();
+  it.forEach(x => { if (!seen.has(x.t)) { seen.add(x.t); uniq.push(x); } });
+  const qs = pick(uniq, 5).map(x => {
+    const o = shuffle([x, ...pick(uniq, 3, [x])]);
+    return { p: `‘${x.t.replace("—", " — টেনে")}’ কোনটি?`, ar: 1, o: o.map(y => y.g), a: o.indexOf(x) };
+  });
+  quiz(pn, ctx, qs);
+}
+
+/* ===== শব্দে শব্দে কুরআন (লেভেল ৩) ===== */
+function surahLearn(pn, ctx) {
+  const { L } = ctx;
+  pn.innerHTML = `
+  <p class="legend">যে কোনো শব্দে ছুঁয়ে দিন — আলাদা করে শোনা যাবে। আয়াত নম্বরে ছুঁলে পুরো আয়াত শুনবেন।</p>
+  <div class="btns" style="margin:0 0 8px">
+    <button class="btn btn-t" id="all">${I.play} শব্দে শব্দে চালাও</button>
+    <button class="btn btn-g" id="full">${I.ear} পুরো সূরা শুনি</button>
+  </div>
+  ${L.s !== 1 && L.s !== 9 ? `<p class="ar" lang="ar" style="text-align:center;font-size:30px;color:var(--gold-deep);margin:8px 0 0">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p>` : ""}
+  <div>${L.ay.map((ws, a) => `<div class="ayah" data-a="${a + 1}"><button class="num" aria-label="আয়াত ${bn(a + 1)} শুনুন">${bn(a + 1)}</button>
+    <div class="ws">${ws.map((w, p) => `<button class="wd" lang="ar" data-a="${a + 1}" data-p="${p + 1}">${w}</button>`).join("")}</div></div>`).join("")}</div>
+  ${tipBox("প্রতিটি শব্দ শুনে শিশুকে পিছে পিছে বলতে দিন। এক দিনে এক-দুই আয়াত যথেষ্ট — মুখস্থ হলে পুরো সূরা একসাথে।", "প্রতিটি শব্দ শুনুন, তারপর নিজে পড়ুন, আবার শুনে মিলিয়ে নিন। এভাবে পুরো সূরা পড়ার পর “পুরো সূরা শুনি” দিয়ে শেষ করুন।")}
+  ${nextBtn("এবার খেলি", "quiz")}`;
+  const hl = el => $$(".wd,.ayah", pn).forEach(x => x.classList.toggle(x.classList.contains("ayah") ? "playing" : "on", x === el));
+  $$(".wd", pn).forEach(b => b.addEventListener("click", () => { hl(b); play(wbw(L.s, +b.dataset.a, +b.dataset.p), null, () => b.classList.remove("on")); }));
+  $$(".ayah .num", pn).forEach(b => b.addEventListener("click", () => { const ay = b.parentElement; hl(ay); play(ayahUrls(L.s, +ay.dataset.a), null, () => ay.classList.remove("playing")); }));
+  const seq = (list, urlOf, btn) => {
+    let k = 0;
+    const step = () => { if (k >= list.length) { hl(null); btn.classList.remove("playing"); return; } const el = list[k++]; hl(el); el.scrollIntoView({ block: "nearest", behavior: "smooth" }); play(urlOf(el), null, step); btn.classList.add("playing"); };
+    if (btn.classList.contains("playing")) { stopAudio(); hl(null); btn.classList.remove("playing"); return; }
+    step();
+  };
+  $("#all").addEventListener("click", e => seq($$(".wd", pn), el => wbw(L.s, +el.dataset.a, +el.dataset.p), e.currentTarget));
+  $("#full").addEventListener("click", e => seq($$(".ayah", pn), el => ayahUrls(L.s, +el.dataset.a), e.currentTarget));
+  wireNext(pn, ctx);
+}
+function surahQuiz(pn, ctx) {
+  const { L } = ctx;
+  const all = []; L.ay.forEach((ws, a) => ws.forEach((w, p) => all.push({ w, a: a + 1, p: p + 1 })));
+  const uniq = []; const seen = new Set(); all.forEach(x => { if (!seen.has(x.w)) { seen.add(x.w); uniq.push(x); } });
+  const qs = pick(uniq, Math.min(5, uniq.length)).map(x => {
+    const o = shuffle([x, ...pick(uniq, 3, [x])]);
+    return { p: "শুনুন — কোন শব্দটি পড়া হলো?", ar: 1, audio: wbw(L.s, x.a, x.p), o: o.map(y => y.w), a: o.indexOf(x) };
+  });
+  quiz(pn, ctx, qs);
+}
+
+/* ---------- ওয়ার্কশিট প্রিন্ট ---------- */
+function outline(g, size = 100) {
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><text x="50" y="62" text-anchor="middle" dominant-baseline="middle" direction="rtl" font-family="Amiri Quran, Amiri, serif" font-size="${size * .72}" fill="none" stroke="#9AA5A8" stroke-width="1.1" stroke-dasharray="2.4 2.2">${esc(g)}</text></svg>`;
+}
+function printSheet(title, glyphs, extra) {
+  const rows = [];
+  const set = glyphs.length === 1 ? Array(5).fill(glyphs[0]) : glyphs;
+  for (let i = 0; i < set.length; i += 5) rows.push(set.slice(i, i + 5));
+  if (glyphs.length === 1) { rows.push(rows[0]); rows.push(rows[0]); }
+  $("#print").innerHTML = `
+    <div class="ws-head"><b>পাঠশালা · ${esc(title)}</b><span>দারুল ইলম অনলাইন — darulilmonline.com/pathshala</span></div>
+    <div class="ws-name">নাম: ______________________ &nbsp;&nbsp; তারিখ: ____________</div>
+    ${rows.map(r => `<div class="ws-row">${r.map(g => outline(g)).join("")}</div>`).join("")}
+    ${extra ? `<div class="ws-row">${extra.map(g => outline(g, 80)).join("")}</div>` : ""}
+    <div class="ws-line"></div><div class="ws-line"></div>
+    <div class="ws-foot">ডান দিক থেকে বামে, দাগের উপর দিয়ে লিখুন। সাদাকায়ে জারিয়া — ফ্রি প্রিন্ট ও বিতরণ করুন।</div>`;
+  setTimeout(() => window.print(), 150);
+}
+
+updateTrackBtn();
+route();
+})();
