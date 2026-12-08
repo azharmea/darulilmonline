@@ -39,7 +39,19 @@ let P = { track: null, done: {}, last: {} };
 try { P = Object.assign(P, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (_) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (_) {} };
 const isDone = (c, id) => !!(P.done[c] && P.done[c][id]);
-const markDone = (c, id) => { (P.done[c] = P.done[c] || {})[id] = Date.now(); save(); };
+const dayKey = (t = new Date()) => `${t.getFullYear()}-${t.getMonth() + 1}-${t.getDate()}`;
+const markDone = (c, id) => {
+  (P.done[c] = P.done[c] || {})[id] = Date.now();
+  P.days = P.days || []; const k = dayKey(); if (!P.days.includes(k)) P.days = P.days.concat(k).slice(-60);
+  P.today = P.today && P.today.d === k ? { d: k, n: P.today.n + 1 } : { d: k, n: 1 };
+  save();
+};
+function streak() {
+  const set = new Set(P.days || []); let n = 0; const t = new Date();
+  if (!set.has(dayKey(t))) t.setDate(t.getDate() - 1);
+  while (set.has(dayKey(t))) { n++; t.setDate(t.getDate() - 1); }
+  return n;
+}
 
 /* ---------- কোর্স ---------- */
 const COURSES = [
@@ -51,7 +63,7 @@ const COURSES = [
 const DATA = {};
 async function load(id) {
   if (DATA[id]) return DATA[id];
-  const r = await fetch(`/pathshala/data/${id}.json?v=5`);
+  const r = await fetch(`/pathshala/data/${id}.json?v=6`);
   if (!r.ok) throw new Error("load");
   const d = await r.json();
   d.all = []; d.levels.forEach(l => (l.lessons || []).forEach(x => { x.lv = l.id; d.all.push(x); }));
@@ -140,7 +152,7 @@ async function route() {
   try {
     if (!h.length) { setNav("home"); home(); }
     else if (h[0] === "c" && h[1]) { setNav(h[1]); await course(h[1]); }
-    else if (h[0] === "l" && h[1] && h[2]) { setNav(h[1]); await lesson(h[1], h[2]); }
+    else if (h[0] === "l" && h[1] && h[2]) { setNav(h[1]); await lesson(h[1], h[2], h[3]); }
     else { location.hash = "#/"; return; }
   } catch (e) {
     console.error(e);
@@ -149,6 +161,25 @@ async function route() {
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
+
+/* ---------- আজকের ৫ মিনিট ---------- */
+async function dailyCard() {
+  const cid = P.lastC; if (!cid) return "";
+  let d; try { d = await load(cid); } catch (_) { return ""; }
+  const next = d.all.find(x => !isDone(cid, x.id));
+  const done = d.all.filter(x => isDone(cid, x.id));
+  const rev = done.length ? done[Math.random() * done.length | 0] : null;
+  const st = streak(), td = P.today && P.today.d === dayKey() ? P.today.n : 0;
+  const c = COURSES.find(x => x.id === cid);
+  return `<section class="daily">
+    <div class="dhead"><div><small>আজকের ৫ মিনিট · ${c ? c.t : ""}</small><b>${td ? `আজ ${bn(td)}টি পাঠ শেষ — আলহামদুলিল্লাহ!` : "আজকের পাঠ শুরু করুন"}</b></div>
+      <span class="strk" title="টানা শেখার দিন"><b>${bn(st)}</b><small>দিন টানা</small></span></div>
+    <div class="dbtns">
+      ${next ? `<a class="btn btn-p" href="#/l/${cid}/${next.id}">${I.play} নতুন পাঠ: ${esc(next.t)}</a>` : `<span class="tag live">এই কোর্সের সব চালু পাঠ শেষ!</span>`}
+      ${rev ? `<a class="btn btn-g" href="#/l/${cid}/${rev.id}/quiz">ঝালাই: ${esc(rev.t)}</a>` : ""}
+    </div>
+  </section>`;
+}
 
 /* ---------- হোম ---------- */
 async function home() {
@@ -176,6 +207,7 @@ async function home() {
     <div class="cal" lang="ar">${esc(ar ? ar.hero : "ٱقۡرَأۡ")}<small>“পড়ো” — কুরআনের প্রথম নাযিল হওয়া শব্দ</small></div>
   </section>
 
+  ${await dailyCard()}
   <h2 class="h2" id="whoh">কে শিখছে?</h2>
   <p class="sub">বেছে নিলে পাঠের টিপসগুলো সেই অনুযায়ী দেখাবে। পরে বদলাতে পারবেন।</p>
   <div class="who" id="who" role="group" aria-labelledby="whoh">
@@ -238,10 +270,77 @@ async function course(id) {
     return `<section class="${cls}">
       <button class="lvh" aria-expanded="${l.id === openLv}"><span class="lvn">${l.n}</span><span><b>লেভেল ${l.n} · ${esc(l.t)}</b><span>${l.soon ? "শীঘ্রই আসছে ইনশাআল্লাহ" : esc(l.for || "")}</span></span>
       <span class="cnt">${ls.length ? `${bn(k)}/${bn(ls.length)}` : ""}</span>${I.chev}</button>
-      <div class="lvb"><p>${esc(l.d)}</p>${ls.length ? `<div class="lgrid${["letter", "bletter", "eletter", "digit"].includes(ls[0].type) ? "" : " wide"}">${ls.map(tile).join("")}</div>` : ""}</div>
+      <div class="lvb"><p>${esc(l.d)}</p>${ls.length ? `<div class="lgrid${["letter", "bletter", "eletter", "digit"].includes(ls[0].type) ? "" : " wide"}">${ls.map(tile).join("")}</div>` : ""}
+        ${ls.length ? `<div class="lvact">${bookGlyphs(d, ls).length ? `<button class="btn btn-g" data-book="${l.id}">${I.print} পুরো লেভেলের ওয়ার্কশিট বই</button>` : ""}
+          ${k === ls.length ? `<button class="btn btn-p" data-cert="${l.id}">${I.check} সনদ নিন</button>` : `<span class="note">সব পাঠ শেষ হলে এখানে সনদ পাবেন ইনশাআল্লাহ।</span>`}</div>` : ""}</div>
     </section>`;
   }).join("")}`;
   $$(".lvh").forEach(b => b.addEventListener("click", () => { const s = b.parentElement; s.classList.toggle("open"); b.setAttribute("aria-expanded", s.classList.contains("open")); }));
+  $$("[data-book]").forEach(b => b.addEventListener("click", () => { const l = d.levels.find(x => x.id === b.dataset.book); printBook(d, l); }));
+  $$("[data-cert]").forEach(b => b.addEventListener("click", () => { const l = d.levels.find(x => x.id === b.dataset.cert); certificate(d, l); }));
+}
+
+/* ---------- ওয়ার্কশিট বই ---------- */
+function bookGlyphs(d, ls) {
+  return ls.flatMap(x => x.type === "letter" || x.type === "bletter" ? [x.ch] : x.type === "eletter" ? [x.ch, x.lo]
+    : x.type === "digit" ? [bn(x.n), String(x.n)] : x.type === "garden" ? gardenLetters(d, x).map(y => y.ch) : []);
+}
+function printBook(d, l) {
+  const sc = d.script === "math" ? "bn" : d.script;
+  let gs = bookGlyphs(d, l.lessons);
+  if (l.id === "L0") gs = [...new Set(gs)];
+  const rows = gs.map(g => `<div class="ws-row${sc !== "ar" ? " ltr" : ""}">${Array(5).fill(0).map(() => outline(g, 100, sc)).join("")}</div>`);
+  const pages = []; for (let i = 0; i < rows.length; i += 6) pages.push(rows.slice(i, i + 6).join(""));
+  $("#print").innerHTML = pages.map((pg, i) => `<div class="ws-page">
+    <div class="ws-head"><b>পাঠশালা · ${esc(d.t)} · লেভেল ${l.n} — ${esc(l.t)}</b><span>পৃষ্ঠা ${bn(i + 1)}/${bn(pages.length)} · darulilmonline.com/pathshala</span></div>
+    ${i === 0 ? '<div class="ws-name">নাম: ______________________ &nbsp;&nbsp; শুরুর তারিখ: ____________</div>' : ""}${pg}
+    <div class="ws-foot">সাদাকায়ে জারিয়া — ফ্রি প্রিন্ট ও বিতরণ করুন। দারুল ইলম অনলাইন</div></div>`).join("");
+  setTimeout(() => window.print(), 200);
+}
+
+/* ---------- সনদ ---------- */
+async function certificate(d, l) {
+  let name = P.name || "";
+  name = (window.prompt("সনদে কার নাম লেখা হবে?", name) || "").trim();
+  if (!name) return;
+  P.name = name; save();
+  try { await Promise.all([document.fonts.load('700 60px "Hind Siliguri"'), document.fonts.load('48px "Amiri Quran"')]); } catch (_) {}
+  const W = 1600, H = 1130, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const g = cv.getContext("2d");
+  g.fillStyle = "#FBF7EE"; g.fillRect(0, 0, W, H);
+  g.strokeStyle = "#0B3D4A"; g.lineWidth = 28; g.strokeRect(14, 14, W - 28, H - 28);
+  g.strokeStyle = "#D4AF37"; g.lineWidth = 4; g.strokeRect(54, 54, W - 108, H - 108);
+  g.lineWidth = 1.5; g.strokeRect(66, 66, W - 132, H - 132);
+  g.textAlign = "center"; g.fillStyle = "#A8862A";
+  g.font = '52px "Amiri Quran", "Amiri", serif'; g.fillText("بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ", W / 2, 170);
+  g.fillStyle = "#0B3D4A"; g.font = '700 40px "Hind Siliguri", sans-serif'; g.fillText("দারুল ইলম অনলাইন · পাঠশালা", W / 2, 250);
+  g.fillStyle = "#D4AF37"; g.fillRect(W / 2 - 90, 280, 180, 4);
+  g.fillStyle = "#1B2A2F"; g.font = '700 96px "Hind Siliguri", sans-serif'; g.fillText("সনদপত্র", W / 2, 400);
+  g.font = '34px "Hind Siliguri", sans-serif'; g.fillStyle = "#56666B"; g.fillText("এই মর্মে প্রত্যয়ন করা হচ্ছে যে", W / 2, 480);
+  g.font = '700 84px "Hind Siliguri", sans-serif'; g.fillStyle = "#0B3D4A"; g.fillText(name.slice(0, 40), W / 2, 590);
+  g.fillStyle = "#D4AF37"; g.fillRect(W / 2 - 320, 615, 640, 3);
+  g.font = '36px "Hind Siliguri", sans-serif'; g.fillStyle = "#1B2A2F";
+  g.fillText(`পাঠশালার “${d.t}” কোর্সের লেভেল ${l.n} — “${l.t}”`, W / 2, 700);
+  g.fillText(`এর সবগুলো পাঠ সফলভাবে সম্পন্ন করেছে। আলহামদুলিল্লাহ!`, W / 2, 755);
+  g.font = '30px "Hind Siliguri", sans-serif'; g.fillStyle = "#56666B";
+  g.fillText("আল্লাহ তাআলা তার ইলমে বরকত দিন।", W / 2, 830);
+  const dt = new Date(); g.textAlign = "left"; g.font = '28px "Hind Siliguri", sans-serif'; g.fillStyle = "#1B2A2F";
+  g.fillText(`তারিখ: ${bn(dt.getDate())}/${bn(dt.getMonth() + 1)}/${bn(dt.getFullYear())}`, 140, 990);
+  g.textAlign = "right"; g.fillText("darulilmonline.com/pathshala", W - 140, 990);
+  g.textAlign = "center"; g.beginPath(); g.arc(W / 2, 975, 52, 0, Math.PI * 2); g.fillStyle = "#0B3D4A"; g.fill();
+  g.strokeStyle = "#D4AF37"; g.lineWidth = 4; g.stroke(); g.fillStyle = "#D4AF37"; g.font = '700 26px "Hind Siliguri", sans-serif'; g.fillText("দারুল", W / 2, 968); g.fillText("ইলম", W / 2, 998);
+  const url = cv.toDataURL("image/png");
+  const ov = document.createElement("div"); ov.className = "cert-ov";
+  ov.innerHTML = `<div class="cert-box"><img src="${url}" alt="সনদপত্র"><div class="btns" style="justify-content:center">
+    <button class="btn btn-p" id="csh">শেয়ার করুন</button><a class="btn btn-t" id="cdl" href="${url}" download="pathshala-sanad.png">ডাউনলোড</a><button class="btn btn-g" id="ccl">বন্ধ করুন</button></div></div>`;
+  document.body.appendChild(ov);
+  $("#ccl").addEventListener("click", () => ov.remove());
+  ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
+  $("#csh").addEventListener("click", () => cv.toBlob(async b => {
+    const f = new File([b], "pathshala-sanad.png", { type: "image/png" });
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: "আলহামদুলিল্লাহ! পাঠশালায় একটি লেভেল শেষ হলো — darulilmonline.com/pathshala" }); return; } } catch (_) { return; }
+    $("#cdl").click();
+  }));
 }
 const SC = d => d.script === "bn" || d.script === "math" ? "bnx" : d.script === "en" ? "enx" : "ar";
 function gardenLetters(d, x) { return x.letters || d.levels[1].lessons.slice(x.from, x.to); }
@@ -271,11 +370,11 @@ function harakahGlyph(k) {
 }
 
 /* ---------- লেসন পেজ ---------- */
-async function lesson(cid, lid) {
+async function lesson(cid, lid, step) {
   const d = await load(cid);
   const L = d.all.find(x => x.id === lid);
   if (!L) { location.hash = `#/c/${cid}`; return; }
-  P.last[cid] = lid; save();
+  P.last[cid] = lid; P.lastC = cid; save();
   CUR = d.script === "en" ? "en" : "bn";
   document.title = `${L.t} — পাঠশালা`;
   const i = d.all.indexOf(L), prev = d.all[i - 1], next = d.all[i + 1];
@@ -312,7 +411,7 @@ async function lesson(cid, lid) {
     const st = $(".steps"); if (st.getBoundingClientRect().top < 70) window.scrollTo({ top: st.offsetTop - 90, behavior: "smooth" });
   }
   $$(".steps button").forEach(b => b.addEventListener("click", () => go(b.dataset.s)));
-  go("learn");
+  go(step && steps.some(x => x[0] === step) ? step : "learn");
 }
 
 function tipBox(child, adult) {
