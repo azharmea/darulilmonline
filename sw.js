@@ -1,5 +1,5 @@
 /* দারুল ইলম অনলাইন — অফলাইন সার্ভিস ওয়ার্কার — v48 */
-const V = "dio-v48";
+const V = "dio-v49";
 const PAGES = V + "-pages", DATA = "dio-data", STATIC = V + "-static", FONTS = "dio-fonts";
 const SHELL = ["/", "/courses", "/learn", "/library", "/apps", "/guide-parent", "/guide-teacher", "/offline", "/search", "/cert.js",
   "/favicon.svg", "/favicon.png", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png", "/manifest.webmanifest"];
